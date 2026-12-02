@@ -12,7 +12,7 @@ using OnLah.Application.Admin;
 
 namespace OnLah.Api.Extensions;
 
-internal static class ApiExtensions
+internal static partial class ApiExtensions
 {
     private const string KnownNetworksKey = "ForwardedHeaders:KnownNetworks";
     private const string ForwardLimitKey = "ForwardedHeaders:ForwardLimit";
@@ -47,6 +47,18 @@ internal static class ApiExtensions
 
         return services;
     }
+
+    internal static WebApplication WarnWhenAdminKeyMissing(this WebApplication app)
+    {
+        if (!app.Services.GetRequiredService<AdminKeyValidator>().IsConfigured)
+            LogAdminKeyMissing(app.Logger);
+
+        return app;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Admin:ApiKey is not configured, so every admin endpoint will answer 401 until it is set.")]
+    private static partial void LogAdminKeyMissing(ILogger logger);
 
     internal static WebApplication UseSecurityHeaders(this WebApplication app)
     {

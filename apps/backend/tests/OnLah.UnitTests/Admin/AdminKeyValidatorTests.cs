@@ -45,4 +45,30 @@ public sealed class AdminKeyValidatorTests
         Assert.False(sut.IsValid(null));
         Assert.False(sut.IsValid(""));
     }
+
+    [Fact]
+    public void IsConfigured_KeyPresent_ReturnsTrue()
+    {
+        var sut = new AdminKeyValidator("correct-horse-battery");
+
+        Assert.True(sut.IsConfigured);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void IsConfigured_KeyMissingOrEmpty_ReturnsFalse(string? configuredKey)
+    {
+        var sut = new AdminKeyValidator(configuredKey);
+
+        Assert.False(sut.IsConfigured);
+    }
+
+    [Fact]
+    public void IsValid_MultiByteKeyWithSameCharacterCount_ReturnsFalse()
+    {
+        var sut = new AdminKeyValidator("abc");
+
+        Assert.False(sut.IsValid("ab\u00e9"));
+    }
 }
