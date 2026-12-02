@@ -44,7 +44,7 @@ internal sealed class BusStopRepository : IBusStopRepository
             : s => Regex.IsMatch(s.Description + " " + s.RoadName, pattern, RegexOptions.IgnoreCase);
     }
 
-    public Task<bool> ReplaceAllAsync(IEnumerable<BusStop> stops, CancellationToken cancellationToken = default) =>
+    public Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusStop> stops, CancellationToken cancellationToken = default) =>
         _context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(ct);

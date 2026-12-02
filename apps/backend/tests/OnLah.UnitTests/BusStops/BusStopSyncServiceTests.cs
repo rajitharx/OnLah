@@ -16,7 +16,7 @@ public sealed class BusStopSyncServiceTests
 
     public BusStopSyncServiceTests()
     {
-        _repository.ReplaceAllAsync(Arg.Any<IEnumerable<BusStop>>(), Arg.Any<CancellationToken>()).Returns(true);
+        _repository.ReplaceAllAsync(Arg.Any<IReadOnlyCollection<BusStop>>(), Arg.Any<CancellationToken>()).Returns(true);
         _sut = new BusStopSyncService(_ltaClient, _repository, NullLogger<BusStopSyncService>.Instance);
     }
 
@@ -30,7 +30,7 @@ public sealed class BusStopSyncServiceTests
         Assert.True(result.IsSuccess);
         Assert.Equal(2, result.Value);
         await _repository.Received(1).ReplaceAllAsync(
-            Arg.Is<IEnumerable<BusStop>>(stops => stops.Count() == 2),
+            Arg.Is<IReadOnlyCollection<BusStop>>(stops => stops.Count == 2),
             Arg.Any<CancellationToken>());
     }
 
@@ -85,7 +85,7 @@ public sealed class BusStopSyncServiceTests
     [Fact]
     public async Task SyncAsync_AnotherSyncIsWriting_ReturnsConflict()
     {
-        _repository.ReplaceAllAsync(Arg.Any<IEnumerable<BusStop>>(), Arg.Any<CancellationToken>()).Returns(false);
+        _repository.ReplaceAllAsync(Arg.Any<IReadOnlyCollection<BusStop>>(), Arg.Any<CancellationToken>()).Returns(false);
         _ltaClient.GetAllStopsAsync(Arg.Any<CancellationToken>()).Returns(StreamOf(Stops(2)));
 
         var result = await _sut.SyncAsync();
@@ -95,7 +95,7 @@ public sealed class BusStopSyncServiceTests
     }
 
     private Task AssertNotReplaced() =>
-        _repository.DidNotReceive().ReplaceAllAsync(Arg.Any<IEnumerable<BusStop>>(), Arg.Any<CancellationToken>());
+        _repository.DidNotReceive().ReplaceAllAsync(Arg.Any<IReadOnlyCollection<BusStop>>(), Arg.Any<CancellationToken>());
 
     private static LtaBusStop[] Stops(int count) =>
         Enumerable.Range(0, count)

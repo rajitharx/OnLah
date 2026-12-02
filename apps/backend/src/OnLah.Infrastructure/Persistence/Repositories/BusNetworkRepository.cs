@@ -38,7 +38,7 @@ internal sealed class BusNetworkRepository : IBusNetworkRepository
     public async Task<(int Services, int Routes)> CountAsync(CancellationToken cancellationToken = default) =>
         (await _context.BusServices.CountAsync(cancellationToken), await _context.BusRoutes.CountAsync(cancellationToken));
 
-    public Task<bool> ReplaceAllAsync(IEnumerable<BusService> services, IEnumerable<BusRoute> routes, CancellationToken cancellationToken = default) =>
+    public Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusService> services, IReadOnlyCollection<BusRoute> routes, CancellationToken cancellationToken = default) =>
         _context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(ct);

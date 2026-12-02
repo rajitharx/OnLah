@@ -8,6 +8,9 @@ public interface IBusNetworkRepository
     Task<IReadOnlyList<BusService>> GetServicesForStopAsync(string stopCode, CancellationToken cancellationToken = default);
     Task<(int Services, int Routes)> CountAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Swaps the stored network for the given rows. Returns false, changing nothing, while another sync is writing.</summary>
-    Task<bool> ReplaceAllAsync(IEnumerable<BusService> services, IEnumerable<BusRoute> routes, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Swaps the stored network for the given rows. Returns false, changing nothing, while another sync is writing.
+    /// Collections, not sequences, because a retried transaction reads the rows again.
+    /// </summary>
+    Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusService> services, IReadOnlyCollection<BusRoute> routes, CancellationToken cancellationToken = default);
 }

@@ -5,12 +5,12 @@ namespace OnLah.Api.Endpoints;
 
 internal static class SyncProblem
 {
-    internal static ProblemHttpResult From(DomainError error) =>
-        TypedResults.Problem(
-            detail: error.Kind == ErrorKind.Conflict
-                ? error.Description
-                : "LTA sent an empty or truncated dataset. Stored data was kept.",
-            statusCode: error.Kind == ErrorKind.Conflict
-                ? StatusCodes.Status409Conflict
-                : StatusCodes.Status502BadGateway);
+    private const string UnavailableDetail = "LTA sent an empty or truncated dataset. Stored data was kept.";
+
+    internal static ProblemHttpResult From(DomainError error) => error.Kind switch
+    {
+        ErrorKind.Conflict => TypedResults.Problem(detail: error.Description, statusCode: StatusCodes.Status409Conflict),
+        ErrorKind.Unavailable => TypedResults.Problem(detail: UnavailableDetail, statusCode: StatusCodes.Status502BadGateway),
+        _ => TypedResults.Problem(detail: error.Description, statusCode: StatusCodes.Status500InternalServerError),
+    };
 }
