@@ -8,6 +8,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 
 var app = builder.Build();
 
+app.WarnWhenAdminKeyMissing();
 app.UseClientIpDiagnostics();
 app.UseForwardedHeaders();
 app.UseSecurityHeaders();

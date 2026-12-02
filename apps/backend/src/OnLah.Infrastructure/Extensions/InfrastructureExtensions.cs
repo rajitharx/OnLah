@@ -33,9 +33,8 @@ public static class InfrastructureExtensions
 
         services.AddOptions<LtaOptions>()
             .Bind(configuration.GetSection(LtaOptions.SectionName))
-            .Validate(options => !string.IsNullOrWhiteSpace(options.AccountKey),
-                "Lta:AccountKey is not configured. Set it with dotnet user-secrets or an environment variable.")
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<LtaOptions>, LtaOptionsValidator>();
 
         services.AddHttpClient<LtaBusClient>();
         services.AddSingleton<ILtaBusClient>(sp => new CachedBusArrivalClient(
