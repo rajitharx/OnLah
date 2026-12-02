@@ -16,7 +16,7 @@ public sealed class BusStopRepositoryTests(ApiFactory factory) : IClassFixture<A
         await repository.ReplaceAllAsync(
         [
             BusStop.Create("10001", "Rd", "Inside", 1.3920, 103.8950),
-            BusStop.Create("10002", "Rd", "Inside edge", 1.3949, 103.8979),
+            BusStop.Create("10002", "Rd", "Inside, north-east", 1.3949, 103.8979),
             BusStop.Create("10003", "Rd", "North of the box", 1.4100, 103.8950),
             BusStop.Create("10004", "Rd", "East of the box", 1.3920, 103.9200),
             BusStop.Create("10005", "Rd", "Elsewhere", 1.2000, 103.7000),

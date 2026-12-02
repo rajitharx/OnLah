@@ -31,9 +31,9 @@ public sealed partial record StopSearchQuery(IReadOnlyList<StopSearchTerm> Terms
 
 /// <summary>
 /// One searched word. The repository puts it into a regular expression unescaped, so the constructor refuses
-/// anything but lowercase letters and digits.
+/// anything but lowercase letters and digits. It is a class, not a record, so a <c>with</c> copy cannot skip that check.
 /// </summary>
-public sealed record StopSearchTerm
+public sealed class StopSearchTerm
 {
     public StopSearchTerm(string text, IReadOnlyList<string> alternates)
     {
@@ -44,7 +44,7 @@ public sealed record StopSearchTerm
             throw new ArgumentException("Alternates must each be one or more lowercase letters or digits.", nameof(alternates));
 
         Text = text;
-        Alternates = alternates;
+        Alternates = alternates.ToArray();
     }
 
     public string Text { get; }

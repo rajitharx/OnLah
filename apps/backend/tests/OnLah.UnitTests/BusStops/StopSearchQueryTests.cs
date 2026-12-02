@@ -233,4 +233,28 @@ public sealed class StopSearchQueryTests
         Assert.Equal(["bl"], term.Alternates);
         Assert.False(term.IsDigits);
     }
+
+    [Theory]
+    [InlineData("caf\u00e9", new[] { "caf" })]
+    [InlineData("Bukit-Timah\u2122", new[] { "bukit", "timah" })]
+    [InlineData("\u0130stanbul", new[] { "stanbul" })]
+    [InlineData("\u5df4\u58eb 15", new[] { "15" })]
+    [InlineData("\uFF11\uFF12 Bt", new[] { "bt" })]
+    public void Parse_NonAsciiInput_KeepsOnlyLowercaseAsciiWordsAndNeverThrows(string text, string[] expected)
+    {
+        var query = StopSearchQuery.Parse(text);
+
+        Assert.Equal(expected, query.Terms.Select(t => t.Text));
+    }
+
+    [Fact]
+    public void StopSearchTerm_AlternatesListChangedAfterwards_DoesNotChangeTheTerm()
+    {
+        var alternates = new List<string> { "bt" };
+        var term = new StopSearchTerm("bukit", alternates);
+
+        alternates.Add("a|b");
+
+        Assert.Equal(["bt"], term.Alternates);
+    }
 }
