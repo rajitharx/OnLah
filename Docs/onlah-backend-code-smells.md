@@ -11,7 +11,7 @@ from `main` at `617846a` and will drift.
 
 | Group | Scope | Day | PRs |
 |---|---|---|---|
-| A | Likely bugs and production risks (1-22) | Wed 2026-12-02 | Related items merged, see the PR column below |
+| A | Likely bugs and production risks (1-22) | Wed 2026-12-02 | Done: #93 to #99 |
 | B | Duplication (23-39) | Thu 2026-12-03 | Same rule |
 | C | Layering and design (40-59) | Fri 2026-12-04 | Same rule |
 | D | Magic values and minor issues (60-72) | Sat 2026-12-05 | Same rule |
@@ -23,32 +23,21 @@ deployment decision are not changed. They stay in the table with the reason.
 
 The Status column is updated as the PRs land. `open` means not started.
 
-## A. Likely bugs and production risks
+Group A is finished (PRs #93 to #99). Of its 22 items, 12 are fixed (#1, #2, #3, #4, #8, #10, #12, #15, #17, #18, #19,
+#21), 1 was checked and needed no change (#5), 3 got a warning because a real fix would change the API or startup
+behaviour (#6, #7, #11), 4 need a decision or facts first (#9, #13, #14, #16), 1 is a won't-fix (#20), and 1 moved to
+group B (#22).
 
-| # | Issue | Where | Status |
-|---|---|---|---|
-| 1 | Lenient HH:MM parser accepts negative times: `int.TryParse` takes a sign and spaces, so `"-059"` is -59 minutes. `GetBusServiceDetailsService` uses a strict regex for the same format, so the two parsers disagree. *(by reading)* | `OnLah.Application/RouteTracker/ServiceHours.cs:86-95`, `OnLah.Application/BusServices/GetBusServiceDetailsService.cs:96` | open |
-| 2 | Captive HTTP clients: singletons resolve transient typed `LtaBusClient` and `LtaTrainAlertClient` once, so HttpClientFactory handler rotation never applies | `OnLah.Infrastructure/Extensions/InfrastructureExtensions.cs:41-44, 49-52` | open |
-| 3 | Unbounded paging: the loop continues while a page is full, with no page cap. If LTA ignores `$skip` it loops forever | `OnLah.Infrastructure/Lta/LtaBusNetworkClient.cs:32-48`, `LtaBusStopClient.cs:25-39` | open |
-| 4 | Full-table scan per request: every nearby request loads all stops and computes distances in memory | `OnLah.Application/BusStops/GetNearbyStopsService.cs:19-22` | open |
-| 5 | Search may run client-side: `Regex.IsMatch` only stays server-side if EF translates it. Verify with a query log | `OnLah.Infrastructure/Persistence/Repositories/BusStopRepository.cs:39-40` | open |
-| 6 | Unknown LTA codes default to the best case (`SeatsAvailable`, `SingleDeck`, `SEA`, `SD`) | `OnLah.Infrastructure/Lta/LtaBusClient.cs:116-129`, `OnLah.Application/RouteTracker/RouteTrackerService.cs:130-142` | open |
-| 7 | Unparseable train alert `CreatedDate` becomes `DateTimeOffset.MinValue` and reaches mobile | `OnLah.Infrastructure/Lta/LtaTrainAlertClient.cs:103` | open |
-| 8 | Bus arrival timestamps without an offset use the host's local zone, while train alerts assume Singapore time | `OnLah.Infrastructure/Lta/LtaBusClient.cs:113-114` | open |
-| 9 | Route and hour lookup failures are logged and become empty data, so the response looks complete | `OnLah.Application/BusArrivals/GetBusArrivalsService.cs:57-61, 72-76` | open |
-| 10 | Sync error text ignores the error kind: any non-Conflict error is 502 with "LTA sent an empty or truncated dataset" | `OnLah.Api/Endpoints/SyncProblem.cs:8-15` | open |
-| 11 | Admin key not validated at startup: a missing `Admin:ApiKey` makes every admin endpoint return 401 | `OnLah.Api/Extensions/ApiExtensions.cs:28` | open |
-| 12 | LTA `BaseUrl` never validated: a missing value fails later at `new Uri(null)` | `OnLah.Infrastructure/Extensions/InfrastructureExtensions.cs:36-37`, `OnLah.Infrastructure/Lta/LtaOptions.cs:8` | open |
-| 13 | Requests with no `RemoteIpAddress` share one `unknown` rate-limit bucket. Client IP resolution is unsettled, which is why `ClientIpDiagnostics` exists | `OnLah.Api/Extensions/RateLimitingExtensions.cs:46-49` | open |
-| 14 | Operating hours come from the first stop only: if it has `-` or blank times the direction's hours become null | `OnLah.Application/BusServices/GetBusServiceDetailsService.cs:64-70` | open |
-| 15 | Route resolved twice: the first call only checks for failure and passes a null destination | `OnLah.Application/RouteTracker/RouteTrackerService.cs:28, 38` | open |
-| 16 | Visit number silently clamped with `Math.Clamp` | `OnLah.Application/RouteTracker/ServiceRoute.cs:58` | open |
-| 17 | `FixedTimeEquals` returns early on a length mismatch, so the admin key length leaks. Low severity | `OnLah.Application/Admin/AdminKeyValidator.cs:13-15` | open |
-| 18 | Regex term invariant is unenforced: `StopSearchTerm.Text` is not validated but is interpolated into a regex | `OnLah.Domain/BusStops/StopSearchQuery.cs:33-36`, `BusStopRepository.cs:34` | open |
-| 19 | Lazy `IEnumerable` is re-enumerated on each execution-strategy retry | `OnLah.Infrastructure/Persistence/Repositories/BusNetworkRepository.cs:41-55` | open |
-| 20 | Two independent DB queries are awaited one after the other | `OnLah.Application/BusArrivals/GetBusArrivalsService.cs:24-25` | open |
-| 21 | Misleading empty-lookup expression: the `ArrivalRoute("", "", "")` selector never runs | `OnLah.Application/BusArrivals/GetBusArrivalsService.cs:60` | open |
-| 22 | The cache calls the inner client while holding its lock | `OnLah.Application/BusArrivals/CachedBusArrivalClient.cs:42`, `OnLah.Application/TrainAlerts/CachedTrainAlertClient.cs:39` | open |
+### Observations from the group A reviews
+
+- **Retry and the change tracker.** `ReplaceAllAsync` in both repositories runs inside an execution strategy that retries
+  the whole delegate on the same `DbContext`. If a transient failure comes at commit, entities from the first attempt may
+  still be tracked when the retry adds them again. It predates group A and was not reproduced, so nothing changed. A
+  fix would be a `ChangeTracker.Clear()` at the start of the delegate, with a test that forces a commit failure.
+- **Warning volume.** An unknown load or type code (#6) logs once per bus, so a new LTA code on many buses repeats the
+  warning on every poll. Deduplicating it needs shared state, which the backend rules rule out, so it stays.
+- **No nearby-stops index.** #4 filters by latitude and longitude in the database but adds no index. The table is about
+  5,000 rows, and an index needs a migration.
 
 ## B. Duplication
 
@@ -61,7 +50,7 @@ The Status column is updated as the PRs land. `open` means not started.
 | 27 | `Haversine` duplicates `GeoPoint.DistanceMetersTo`, including the radius constant and `ToRadians` | `OnLah.Application/BusStops/GetNearbyStopsService.cs:37-48`, `OnLah.Domain/Common/GeoPoint.cs:11-18` | open |
 | 28 | Singapore offset defined twice | `OnLah.Application/RouteTracker/ServiceHours.cs:11`, `OnLah.Infrastructure/Lta/LtaTrainAlertClient.cs:97-98` | open |
 | 29 | HttpClient setup (base address, timeout, `AccountKey` header literal) copied in four LTA constructors, each mutating the injected client | `LtaBusClient.cs:17-26`, `LtaBusNetworkClient.cs:16-24`, `LtaBusStopClient.cs:15-23`, `LtaTrainAlertClient.cs:18-26` | open |
-| 30 | Paging loop and `PageSize = 500` duplicated | `LtaBusNetworkClient.cs:12, 32-48`, `LtaBusStopClient.cs:11, 25-39` | open |
+| 30 | Paging loop and `PageSize = 500` duplicated | `LtaBusNetworkClient.cs:12, 32-48`, `LtaBusStopClient.cs:11, 25-39` | fixed in #95, as part of #3 |
 | 31 | `MapTiming` and `MapLiveBus` both parse monitored, feature, destination and type | `LtaBusClient.cs:96-110`, `LtaBusClient.Live.cs:27-42` | open |
 | 32 | Load and type code mapping split across layers | `LtaBusClient.cs:116-129`, `RouteTrackerService.cs:130-142` | open |
 | 33 | Single-flight caching duplicated | `CachedBusArrivalClient.cs`, `CachedTrainAlertClient.cs` | open |
