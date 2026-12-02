@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnLah.Application.TrainAlerts;
@@ -48,6 +49,33 @@ public sealed class LtaTrainAlertClientTests
 
         var expected = new DateTimeOffset(2026, 10, 17, 17, 10, 0, TimeSpan.FromHours(8));
         Assert.Equal(expected, Assert.Single(result.Value!.Alerts).CreatedAt);
+    }
+
+    [Theory]
+    [InlineData("2026-10-17T09:10:00Z")]
+    [InlineData("2026-10-17T17:10:00+08:00")]
+    public async Task GetAlertsAsync_CreatedDateWithAnOffset_KeepsTheSameInstant(string createdDate)
+    {
+        var body = DisruptedBody.Replace("2026-10-17 17:10:00", createdDate);
+        var client = CreateClient(body);
+
+        var result = await client.GetAlertsAsync();
+
+        var expected = new DateTimeOffset(2026, 10, 17, 17, 10, 0, TimeSpan.FromHours(8));
+        Assert.Equal(expected, Assert.Single(result.Value!.Alerts).CreatedAt);
+    }
+
+    [Fact]
+    public async Task GetAlertsAsync_UnparseableCreatedDate_LogsAWarning()
+    {
+        var logger = new RecordingLogger();
+        var body = DisruptedBody.Replace("2026-10-17 17:10:00", "yesterday-ish");
+        var client = CreateClient(body, logger: logger);
+
+        var result = await client.GetAlertsAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains(LogLevel.Warning, logger.Levels);
     }
 
     [Fact]
@@ -119,13 +147,32 @@ public sealed class LtaTrainAlertClientTests
         Assert.Empty(Assert.Single(result.Value!.Alerts).Stations);
     }
 
-    private static LtaTrainAlertClient CreateClient(string body, HttpStatusCode status = HttpStatusCode.OK)
+    private static LtaTrainAlertClient CreateClient(
+        string body,
+        HttpStatusCode status = HttpStatusCode.OK,
+        ILogger<LtaTrainAlertClient>? logger = null)
     {
         var handler = new FakeHttpMessageHandler(_ => Task.FromResult(new HttpResponseMessage(status)
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         }));
         var options = Options.Create(new LtaOptions { AccountKey = "test-account-key", BaseUrl = "https://lta.test/" });
-        return new LtaTrainAlertClient(new HttpClient(handler), options, NullLogger<LtaTrainAlertClient>.Instance);
+        return new LtaTrainAlertClient(new HttpClient(handler), options, logger ?? NullLogger<LtaTrainAlertClient>.Instance);
+    }
+
+    private sealed class RecordingLogger : ILogger<LtaTrainAlertClient>
+    {
+        public List<LogLevel> Levels { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) => Levels.Add(logLevel);
     }
 }
