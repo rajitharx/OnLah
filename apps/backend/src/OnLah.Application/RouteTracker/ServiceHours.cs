@@ -1,3 +1,4 @@
+using OnLah.Application.Common;
 using OnLah.Domain.BusNetwork;
 
 namespace OnLah.Application.RouteTracker;
@@ -79,19 +80,8 @@ public sealed class ServiceHours
             PassesMidnight ? minute >= FirstMinute : minute >= FirstMinute && minute <= LastMinute;
 
         public static DaySchedule? Parse(string first, string last) =>
-            TryMinutes(first, out var firstMinute) && TryMinutes(last, out var lastMinute)
+            HhmmTime.TryParse(first, out var firstMinute) && HhmmTime.TryParse(last, out var lastMinute)
                 ? new DaySchedule(firstMinute, lastMinute)
                 : null;
-
-        private static bool TryMinutes(string hhmm, out int minutes)
-        {
-            minutes = 0;
-            if (hhmm.Length != 4 || !int.TryParse(hhmm, out var value))
-                return false;
-
-            var (hour, minute) = Math.DivRem(value, 100);
-            minutes = hour * 60 + minute;
-            return hour < 24 && minute < 60;
-        }
     }
 }

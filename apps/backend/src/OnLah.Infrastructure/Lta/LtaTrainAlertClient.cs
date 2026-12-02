@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -75,7 +74,7 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
 
     private static DomainError Unavailable() => DomainError.Unavailable("TrainAlerts");
 
-    private static TrainAlertsResult Map(LtaTrainAlertFeed feed)
+    private TrainAlertsResult Map(LtaTrainAlertFeed feed)
     {
         if (feed.Status != 2)
             return new TrainAlertsResult(TrainServiceStatus.Normal, []);
@@ -93,13 +92,12 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
         return new TrainAlertsResult(TrainServiceStatus.Disrupted, alerts);
     }
 
-    // LTA publishes timestamps in Singapore time (GMT+8) without an offset.
-    private static readonly TimeSpan SingaporeOffset = TimeSpan.FromHours(8);
-
-    private static DateTimeOffset ParseCreatedDate(string? raw)
+    private DateTimeOffset ParseCreatedDate(string? raw)
     {
-        if (DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
-            return new DateTimeOffset(DateTime.SpecifyKind(parsed, DateTimeKind.Unspecified), SingaporeOffset);
+        if (LtaTimestamp.TryParse(raw, out var created))
+            return created;
+
+        LogCreatedDateUnparseable();
         return DateTimeOffset.MinValue;
     }
 
@@ -111,6 +109,9 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "LTA train alerts request failed")]
     private partial void LogRequestFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "LTA sent a train alert with no usable created date")]
+    private partial void LogCreatedDateUnparseable();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "LTA train alerts request timed out")]
     private partial void LogTimeout(Exception exception);

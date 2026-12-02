@@ -241,4 +241,15 @@ public sealed class ServiceHoursTests
 
         Assert.False(hours.IsLastBus(At(2026, 10, 24, 23, 30)));
     }
+
+    [Theory]
+    [InlineData("-059", "2300")]
+    [InlineData("0530", "+230")]
+    [InlineData(" 530", "2300")]
+    public void IsInOperation_SignedOrPaddedTimes_AreTreatedAsNoTimes(string first, string last)
+    {
+        var hours = ServiceHours.From(Row(wdFirst: first, wdLast: last));
+
+        Assert.Null(hours.IsInOperation(At(2026, 10, 21, 12, 0)));
+    }
 }

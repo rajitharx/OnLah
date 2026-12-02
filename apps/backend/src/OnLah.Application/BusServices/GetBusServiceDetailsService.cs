@@ -1,11 +1,11 @@
-using System.Text.RegularExpressions;
+using OnLah.Application.Common;
 using OnLah.Domain.BusNetwork;
 using OnLah.Domain.BusStops;
 using OnLah.Domain.Common;
 
 namespace OnLah.Application.BusServices;
 
-public sealed partial class GetBusServiceDetailsService
+public sealed class GetBusServiceDetailsService
 {
     private readonly IBusNetworkRepository _network;
     private readonly IBusStopRepository _stops;
@@ -87,12 +87,7 @@ public sealed partial class GetBusServiceDetailsService
             : null;
 
     private static HoursRangeDto? Range(string first, string last) =>
-        IsHhmm(first) && IsHhmm(last) ? new HoursRangeDto(ToClock(first), ToClock(last)) : null;
-
-    private static bool IsHhmm(string value) => HhmmPattern().IsMatch(value);
+        HhmmTime.TryParse(first, out _) && HhmmTime.TryParse(last, out _) ? new HoursRangeDto(ToClock(first), ToClock(last)) : null;
 
     private static string ToClock(string hhmm) => $"{hhmm[..2]}:{hhmm[2..]}";
-
-    [GeneratedRegex(@"^([01]\d|2[0-3])[0-5]\d$")]
-    private static partial Regex HhmmPattern();
 }

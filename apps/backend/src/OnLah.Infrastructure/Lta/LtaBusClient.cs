@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -111,7 +110,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
 
     // LTA sends an empty string for a bus slot it has no estimate for.
     private static bool TryParseArrival(string? raw, out DateTimeOffset arrival) =>
-        DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out arrival);
+        LtaTimestamp.TryParse(raw, out arrival);
 
     private static CrowdLevel MapLoad(string load) => load switch
     {
