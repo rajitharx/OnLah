@@ -134,4 +134,40 @@ public sealed class ServiceRouteTests
 
         Assert.Equal(1, result.Value!.Direction);
     }
+
+    [Theory]
+    [InlineData("A", null, true)]
+    [InlineData("X", null, true)]
+    [InlineData("Z", null, false)]
+    [InlineData("A", 1, true)]
+    [InlineData("A", 2, false)]
+    [InlineData("X", 1, false)]
+    [InlineData("X", 2, true)]
+    public void Serves_StopAndOptionalDirection_ReportsWhetherAnyDirectionCallsThere(string stopCode, int? direction, bool expected)
+    {
+        var route = ServiceRoute.From([R(1, 1, "A"), R(1, 2, "B"), R(2, 1, "C"), R(2, 2, "X")]);
+
+        Assert.Equal(expected, route.Serves(stopCode, direction));
+    }
+
+    [Fact]
+    public void Serves_NoRowsAtAll_ReturnsFalse()
+    {
+        var route = ServiceRoute.From([]);
+
+        Assert.False(route.Serves("A", requestedDirection: null));
+    }
+
+    [Theory]
+    [InlineData("B", null)]
+    [InlineData("Z", null)]
+    [InlineData("B", 2)]
+    public void Serves_AgreesWithResolveAboutWhetherTheStopIsFound(string stopCode, int? direction)
+    {
+        var route = BothWays();
+
+        var resolved = route.Resolve(stopCode, direction, destinationCode: null, visitNumber: null);
+
+        Assert.Equal(resolved.IsSuccess, route.Serves(stopCode, direction));
+    }
 }

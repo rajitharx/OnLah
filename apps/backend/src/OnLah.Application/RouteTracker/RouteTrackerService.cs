@@ -25,9 +25,8 @@ public sealed class RouteTrackerService(
         if (route.IsEmpty)
             return DomainError.NotFound("BusService");
 
-        var onRoute = route.Resolve(busStopCode, direction, destinationCode: null, visitNumber: null);
-        if (onRoute.IsFailure)
-            return onRoute.Error;
+        if (!route.Serves(busStopCode, direction))
+            return DomainError.NotFound("BusStop");
 
         var arrivals = await lta.GetLiveArrivalsAsync(busStopCode, cancellationToken);
         if (arrivals.IsFailure)

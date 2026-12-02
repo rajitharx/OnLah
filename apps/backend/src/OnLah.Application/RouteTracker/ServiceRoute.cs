@@ -26,10 +26,7 @@ public sealed class ServiceRoute
     // A loop can pass the same stop twice, and LTA's visit number says which pass this bus is making.
     public Result<ResolvedDirection> Resolve(string stopCode, int? requestedDirection, string? destinationCode, int? visitNumber)
     {
-        var serving = _directions
-            .Where(d => requestedDirection is null || d.Key == requestedDirection)
-            .Where(d => d.Value.Any(r => r.BusStopCode == stopCode))
-            .ToList();
+        var serving = DirectionsServing(stopCode, requestedDirection).ToList();
 
         if (serving.Count == 0)
             return DomainError.NotFound("BusStop");
@@ -37,6 +34,15 @@ public sealed class ServiceRoute
         var chosen = serving.Count > 1 && PickByDestination(serving, destinationCode) is { } match ? match : serving[0];
         return new ResolvedDirection(chosen.Key, chosen.Value, UserIndex(chosen.Value, stopCode, visitNumber));
     }
+
+    /// <summary>Whether <see cref="Resolve"/> would find the stop, without choosing a direction.</summary>
+    public bool Serves(string stopCode, int? requestedDirection) =>
+        DirectionsServing(stopCode, requestedDirection).Any();
+
+    private IEnumerable<KeyValuePair<int, List<BusRoute>>> DirectionsServing(string stopCode, int? requestedDirection) =>
+        _directions
+            .Where(d => requestedDirection is null || d.Key == requestedDirection)
+            .Where(d => d.Value.Any(r => r.BusStopCode == stopCode));
 
     private static KeyValuePair<int, List<BusRoute>>? PickByDestination(
         List<KeyValuePair<int, List<BusRoute>>> serving,
