@@ -64,11 +64,30 @@ public sealed class AdminKeyValidatorTests
         Assert.False(sut.IsConfigured);
     }
 
-    [Fact]
-    public void IsValid_MultiByteKeyWithSameCharacterCount_ReturnsFalse()
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("   ")]
+    public void IsConfigured_WhitespaceOnlyKey_ReturnsFalse(string configuredKey)
     {
-        var sut = new AdminKeyValidator("abc");
+        var sut = new AdminKeyValidator(configuredKey);
 
-        Assert.False(sut.IsValid("ab\u00e9"));
+        Assert.False(sut.IsConfigured);
+        Assert.False(sut.IsValid(configuredKey));
+    }
+
+    [Fact]
+    public void IsValid_MultiByteKeyMatchingItself_ReturnsTrue()
+    {
+        var sut = new AdminKeyValidator("cl\u00e9-\u5bc6\u7801-\U0001F511");
+
+        Assert.True(sut.IsValid("cl\u00e9-\u5bc6\u7801-\U0001F511"));
+    }
+
+    [Fact]
+    public void IsValid_DifferentKeyOfTheSameLength_ReturnsFalse()
+    {
+        var sut = new AdminKeyValidator("correct-horse-battery");
+
+        Assert.False(sut.IsValid("correct-horse-batterz"));
     }
 }

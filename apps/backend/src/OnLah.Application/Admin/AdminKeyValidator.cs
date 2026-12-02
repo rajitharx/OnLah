@@ -6,7 +6,7 @@ namespace OnLah.Application.Admin;
 public sealed class AdminKeyValidator(string? configuredKey)
 {
     /// <summary>False when no admin key is set, in which case every admin request is refused.</summary>
-    public bool IsConfigured => !string.IsNullOrEmpty(configuredKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(configuredKey);
 
     public bool IsValid(string? providedKey)
     {
