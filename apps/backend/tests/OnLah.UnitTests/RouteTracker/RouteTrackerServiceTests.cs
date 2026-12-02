@@ -157,6 +157,15 @@ public sealed class RouteTrackerServiceTests
     }
 
     [Fact]
+    public async Task GetAsync_StopServedOnlyInTheOtherDirection_ReturnsNotFoundWithoutCallingLta()
+    {
+        var result = await _sut.GetAsync("10003", "197", direction: 2);
+
+        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        await _lta.DidNotReceiveWithAnyArgs().GetLiveArrivalsAsync(default!, default);
+    }
+
+    [Fact]
     public async Task GetAsync_LtaUnavailable_PassesTheErrorThrough()
     {
         _lta.GetLiveArrivalsAsync("10005", Arg.Any<CancellationToken>())

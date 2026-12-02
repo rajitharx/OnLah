@@ -57,7 +57,7 @@ public sealed partial class GetBusArrivalsService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogRoutesUnavailable(ex, stopCode);
-            return Array.Empty<string>().ToLookup(s => s, _ => new ArrivalRoute("", "", ""));
+            return Array.Empty<ArrivalRoute>().ToLookup(_ => string.Empty);
         }
     }
 
