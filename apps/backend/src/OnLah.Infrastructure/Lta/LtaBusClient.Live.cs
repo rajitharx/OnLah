@@ -17,14 +17,14 @@ internal sealed partial class LtaBusClient
         return fetched.Value!.Select(MapLive).ToList();
     }
 
-    private static LiveServiceArrival MapLive(LtaService service) => new(
+    private LiveServiceArrival MapLive(LtaService service) => new(
         service.ServiceNo,
         new[] { service.NextBus, service.NextBus2, service.NextBus3 }
             .Select(MapLiveBus)
             .OfType<LiveBus>()
             .ToList());
 
-    private static LiveBus? MapLiveBus(LtaArrivalTiming? timing)
+    private LiveBus? MapLiveBus(LtaArrivalTiming? timing)
     {
         if (timing is null || !TryParseArrival(timing.EstimatedArrival, out var estimatedArrival))
             return null;

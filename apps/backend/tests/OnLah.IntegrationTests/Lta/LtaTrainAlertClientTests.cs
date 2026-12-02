@@ -68,14 +68,14 @@ public sealed class LtaTrainAlertClientTests
     [Fact]
     public async Task GetAlertsAsync_UnparseableCreatedDate_LogsAWarning()
     {
-        var logger = new RecordingLogger();
+        var logger = new RecordingLogger<LtaTrainAlertClient>();
         var body = DisruptedBody.Replace("2026-10-17 17:10:00", "yesterday-ish");
         var client = CreateClient(body, logger: logger);
 
         var result = await client.GetAlertsAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Contains(LogLevel.Warning, logger.Levels);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning);
     }
 
     [Fact]
@@ -158,21 +158,5 @@ public sealed class LtaTrainAlertClientTests
         }));
         var options = Options.Create(new LtaOptions { AccountKey = "test-account-key", BaseUrl = "https://lta.test/" });
         return new LtaTrainAlertClient(new HttpClient(handler), options, logger ?? NullLogger<LtaTrainAlertClient>.Instance);
-    }
-
-    private sealed class RecordingLogger : ILogger<LtaTrainAlertClient>
-    {
-        public List<LogLevel> Levels { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter) => Levels.Add(logLevel);
     }
 }
