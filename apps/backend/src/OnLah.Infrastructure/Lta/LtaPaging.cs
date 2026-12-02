@@ -5,7 +5,8 @@ namespace OnLah.Infrastructure.Lta;
 /// <summary>
 /// LTA lists large datasets 500 rows at a time, selected by <c>$skip</c>. The loop stops at the first short page.
 /// A full page every time means LTA is ignoring <c>$skip</c> or the dataset outgrew the cap, and either way the copy
-/// would be wrong, so it fails instead of looping on. The largest dataset, BusRoutes, is about 55 pages.
+/// would be wrong, so it fails instead of looping on. The cap allows MaxPages full pages plus the short page that
+/// ends them. The largest dataset, BusRoutes, is about 55 pages.
 /// </summary>
 internal static class LtaPaging
 {
@@ -18,16 +19,16 @@ internal static class LtaPaging
     {
         for (var page = 0; ; page++)
         {
-            if (page == MaxPages)
-                throw new InvalidOperationException(
-                    $"LTA still returned full pages after {MaxPages} pages of {PageSize}, so the dataset was not read to its end.");
-
             var items = await fetchPage(page * PageSize, cancellationToken);
             foreach (var item in items)
                 yield return item;
 
             if (items.Count < PageSize)
                 yield break;
+
+            if (page == MaxPages)
+                throw new InvalidOperationException(
+                    $"LTA still returned full pages after {MaxPages} pages of {PageSize}, so the dataset was not read to its end.");
         }
     }
 }

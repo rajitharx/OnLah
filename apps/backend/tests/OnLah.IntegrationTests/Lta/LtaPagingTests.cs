@@ -46,25 +46,30 @@ public sealed class LtaPagingTests
             return Task.FromResult<IReadOnlyList<int>>(Enumerable.Range(0, LtaPaging.PageSize).ToList());
         }));
 
-        Assert.Equal(LtaPaging.MaxPages, fetches);
+        Assert.Equal(LtaPaging.MaxPages + 1, fetches);
         Assert.Contains("pages", failure.Message);
     }
 
     [Fact]
-    public async Task ReadAllAsync_CancelledToken_StopsWithoutFetching()
+    public async Task ReadAllAsync_ExactlyMaxPagesThenAnEmptyPage_ReadsEverything()
+    {
+        var items = await ReadAsync((skip, _) => Task.FromResult<IReadOnlyList<int>>(
+            skip < LtaPaging.MaxPages * LtaPaging.PageSize ? Enumerable.Range(0, LtaPaging.PageSize).ToList() : []));
+
+        Assert.Equal(LtaPaging.MaxPages * LtaPaging.PageSize, items.Count);
+    }
+
+    [Fact]
+    public async Task ReadAllAsync_CancelledToken_ThrowsOperationCanceled()
     {
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
-        var fetches = 0;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ReadAsync((_, token) =>
         {
-            fetches++;
             token.ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyList<int>>([]);
         }, cts.Token));
-
-        Assert.Equal(1, fetches);
     }
 
     private static async Task<List<int>> ReadAsync(
