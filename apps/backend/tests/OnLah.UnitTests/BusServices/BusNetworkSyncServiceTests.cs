@@ -17,7 +17,7 @@ public sealed class BusNetworkSyncServiceTests
     public BusNetworkSyncServiceTests()
     {
         _repository.ReplaceAllAsync(
-            Arg.Any<IEnumerable<BusService>>(), Arg.Any<IEnumerable<BusRoute>>(), Arg.Any<CancellationToken>())
+            Arg.Any<IReadOnlyCollection<BusService>>(), Arg.Any<IReadOnlyCollection<BusRoute>>(), Arg.Any<CancellationToken>())
             .Returns(true);
         _sut = new BusNetworkSyncService(_lta, _repository, NullLogger<BusNetworkSyncService>.Instance);
     }
@@ -32,8 +32,8 @@ public sealed class BusNetworkSyncServiceTests
         Assert.True(result.IsSuccess);
         Assert.Equal(new BusNetworkSyncResult(2, 3), result.Value);
         await _repository.Received(1).ReplaceAllAsync(
-            Arg.Is<IEnumerable<BusService>>(s => s.Count() == 2),
-            Arg.Is<IEnumerable<BusRoute>>(r => r.Count() == 3),
+            Arg.Is<IReadOnlyCollection<BusService>>(s => s.Count == 2),
+            Arg.Is<IReadOnlyCollection<BusRoute>>(r => r.Count == 3),
             Arg.Any<CancellationToken>());
     }
 
@@ -94,7 +94,7 @@ public sealed class BusNetworkSyncServiceTests
     public async Task SyncAsync_AnotherSyncIsWriting_ReturnsConflict()
     {
         _repository.ReplaceAllAsync(
-            Arg.Any<IEnumerable<BusService>>(), Arg.Any<IEnumerable<BusRoute>>(), Arg.Any<CancellationToken>())
+            Arg.Any<IReadOnlyCollection<BusService>>(), Arg.Any<IReadOnlyCollection<BusRoute>>(), Arg.Any<CancellationToken>())
             .Returns(false);
         Lta(services: 2, routes: 3);
 
@@ -117,8 +117,8 @@ public sealed class BusNetworkSyncServiceTests
 
     private Task AssertNotReplaced() =>
         _repository.DidNotReceive().ReplaceAllAsync(
-            Arg.Any<IEnumerable<BusService>>(),
-            Arg.Any<IEnumerable<BusRoute>>(),
+            Arg.Any<IReadOnlyCollection<BusService>>(),
+            Arg.Any<IReadOnlyCollection<BusRoute>>(),
             Arg.Any<CancellationToken>());
 
     private static BusService Service(string serviceNo) => BusService.Create(
