@@ -154,17 +154,23 @@ public sealed class LtaBusClientTests
     }
 
     [Theory]
-    [InlineData("SEA", "SD")]
-    [InlineData("SDA", "DD")]
-    [InlineData("LSD", "BD")]
-    public async Task GetArrivalsAsync_KnownLoadAndTypeCodes_LogNothing(string load, string type)
+    [InlineData("SEA", "SD", CrowdLevel.SeatsAvailable, BusType.SingleDeck)]
+    [InlineData("SDA", "DD", CrowdLevel.StandingAvailable, BusType.DoubleDeck)]
+    [InlineData("LSD", "BD", CrowdLevel.LimitedStanding, BusType.Bendy)]
+    public async Task GetArrivalsAsync_KnownLoadAndTypeCodes_MapAndLogNothing(
+        string load, string type, CrowdLevel expectedLoad, BusType expectedType)
     {
         var logger = new RecordingLogger<LtaBusClient>();
         var body = ValidBody.Replace("\"Load\":\"SEA\"", $"\"Load\":\"{load}\"").Replace("\"Type\":\"SD\"", $"\"Type\":\"{type}\"");
+        Assert.Contains($"\"Load\":\"{load}\"", body);
+        Assert.Contains($"\"Type\":\"{type}\"", body);
         var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
 
-        await client.GetArrivalsAsync("83139");
+        var result = await client.GetArrivalsAsync("83139");
 
+        var timing = result.Value![0].NextBus!;
+        Assert.Equal(expectedLoad, timing.Load);
+        Assert.Equal(expectedType, timing.Type);
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
     }
 
@@ -211,19 +217,30 @@ public sealed class LtaBusClientTests
     }
 
     [Fact]
-    public async Task GetArrivalsAsync_LongOrControlCharacterCode_IsShortenedAndCleanedInTheLog()
+    public async Task GetArrivalsAsync_CodeWithLineBreaksAndSeparators_HasThemReplacedInTheLog()
     {
         var logger = new RecordingLogger<LtaBusClient>();
-        var hostile = new string('A', 60) + "\\r\\nforged log line";
+        const string hostile = "X\\r\\n\\u2028\\u2029\\u0085forged";
         var body = ValidBody.Replace("\"Load\":\"SEA\"", $"\"Load\":\"{hostile}\"");
         var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
 
         await client.GetArrivalsAsync("83139");
 
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
-        Assert.DoesNotContain("forged", warning.Message);
-        Assert.DoesNotContain("\r", warning.Message);
-        Assert.DoesNotContain("\n", warning.Message);
+        Assert.Contains("'X?????forged'", warning.Message);
+    }
+
+    [Fact]
+    public async Task GetArrivalsAsync_VeryLongCode_IsShortenedInTheLog()
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var body = ValidBody.Replace("\"Load\":\"SEA\"", $"\"Load\":\"{new string('A', 60)}\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        await client.GetArrivalsAsync("83139");
+
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Contains($"'{new string('A', 20)}'", warning.Message);
     }
 
     private static LtaBusClient CreateClient(FakeHttpMessageHandler handler, ILogger<LtaBusClient>? logger = null)

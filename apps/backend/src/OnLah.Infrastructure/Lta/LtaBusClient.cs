@@ -148,12 +148,12 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         }
     }
 
-    // The code comes from LTA, so cut it short and drop control characters before it reaches a log line.
+    // The code comes from LTA, so keep only characters a real code uses and cut it short before it reaches a log line.
     private static string Printable(string? code)
     {
         var text = code ?? string.Empty;
         var shortened = text.Length > MaxLoggedCodeLength ? text[..MaxLoggedCodeLength] : text;
-        return new string(shortened.Select(c => char.IsControl(c) ? '?' : c).ToArray());
+        return new string(shortened.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '?').ToArray());
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "LTA sent an unknown {Field} code '{Code}', treating it as {Fallback}")]
