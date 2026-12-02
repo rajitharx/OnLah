@@ -90,5 +90,4 @@ public sealed class GetBusServiceDetailsService
         HhmmTime.TryParse(first, out _) && HhmmTime.TryParse(last, out _) ? new HoursRangeDto(ToClock(first), ToClock(last)) : null;
 
     private static string ToClock(string hhmm) => $"{hhmm[..2]}:{hhmm[2..]}";
-
 }

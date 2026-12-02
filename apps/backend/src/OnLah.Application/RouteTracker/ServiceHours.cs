@@ -83,6 +83,5 @@ public sealed class ServiceHours
             HhmmTime.TryParse(first, out var firstMinute) && HhmmTime.TryParse(last, out var lastMinute)
                 ? new DaySchedule(firstMinute, lastMinute)
                 : null;
-
     }
 }
