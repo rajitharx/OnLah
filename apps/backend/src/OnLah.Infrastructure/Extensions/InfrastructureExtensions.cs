@@ -38,7 +38,7 @@ public static class InfrastructureExtensions
 
         services.AddHttpClient<LtaBusClient>();
         services.AddSingleton<ILtaBusClient>(sp => new CachedBusArrivalClient(
-            sp.GetRequiredService<LtaBusClient>(),
+            new PerCallLtaBusClient(sp.GetRequiredService<LtaBusClient>),
             sp.GetRequiredService<IClock>(),
             TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<LtaOptions>>().Value.ArrivalCacheSeconds)));
         services.AddTransient<ILtaLiveArrivalClient>(sp => sp.GetRequiredService<LtaBusClient>());
@@ -46,7 +46,7 @@ public static class InfrastructureExtensions
         services.AddHttpClient<ILtaBusNetworkClient, LtaBusNetworkClient>();
         services.AddHttpClient<LtaTrainAlertClient>();
         services.AddSingleton<ILtaTrainAlertClient>(sp => new CachedTrainAlertClient(
-            sp.GetRequiredService<LtaTrainAlertClient>(),
+            new PerCallLtaTrainAlertClient(sp.GetRequiredService<LtaTrainAlertClient>),
             sp.GetRequiredService<IClock>(),
             TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<LtaOptions>>().Value.TrainAlertCacheSeconds)));
 

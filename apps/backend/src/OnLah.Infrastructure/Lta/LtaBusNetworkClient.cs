@@ -9,7 +9,6 @@ namespace OnLah.Infrastructure.Lta;
 
 internal sealed partial class LtaBusNetworkClient : ILtaBusNetworkClient
 {
-    private const int PageSize = 500;
     private readonly HttpClient _httpClient;
     private readonly ILogger<LtaBusNetworkClient> _logger;
 
@@ -34,17 +33,9 @@ internal sealed partial class LtaBusNetworkClient : ILtaBusNetworkClient
         Func<TItem, TResult> map,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var skip = 0;
-        int fetched;
-        do
-        {
-            var page = await FetchPageAsync<TItem>(dataset, skip, cancellationToken);
-            fetched = page.Count;
-            foreach (var item in page)
-                yield return map(item);
-            skip += PageSize;
-        }
-        while (fetched >= PageSize);
+        await foreach (var item in LtaPaging.ReadAllAsync<TItem>(
+                           (skip, token) => FetchPageAsync<TItem>(dataset, skip, token), cancellationToken))
+            yield return map(item);
     }
 
     private async Task<IReadOnlyList<TItem>> FetchPageAsync<TItem>(string dataset, int skip, CancellationToken cancellationToken)

@@ -8,7 +8,6 @@ namespace OnLah.Infrastructure.Lta;
 
 internal sealed partial class LtaBusStopClient : ILtaBusStopClient
 {
-    private const int PageSize = 500;
     private readonly HttpClient _httpClient;
     private readonly ILogger<LtaBusStopClient> _logger;
 
@@ -25,17 +24,8 @@ internal sealed partial class LtaBusStopClient : ILtaBusStopClient
     public async IAsyncEnumerable<LtaBusStop> GetAllStopsAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var skip = 0;
-        int fetched;
-        do
-        {
-            var page = await FetchPageAsync(skip, cancellationToken);
-            fetched = page.Count;
-            foreach (var item in page)
-                yield return new LtaBusStop(item.BusStopCode, item.RoadName, item.Description, item.Latitude, item.Longitude);
-            skip += PageSize;
-        }
-        while (fetched >= PageSize);
+        await foreach (var item in LtaPaging.ReadAllAsync<LtaBusStopItem>(FetchPageAsync, cancellationToken))
+            yield return new LtaBusStop(item.BusStopCode, item.RoadName, item.Description, item.Latitude, item.Longitude);
     }
 
     private async Task<IReadOnlyList<LtaBusStopItem>> FetchPageAsync(int skip, CancellationToken cancellationToken)
