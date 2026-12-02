@@ -10,6 +10,8 @@ namespace OnLah.Infrastructure.Lta;
 
 internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClient
 {
+    private const int MaxLoggedCodeLength = 20;
+
     private readonly HttpClient _httpClient;
     private readonly ILogger<LtaBusClient> _logger;
 
@@ -84,7 +86,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         return (raw?.Services ?? []).ToList();
     }
 
-    private static BusArrival Map(LtaService s) => new(
+    private BusArrival Map(LtaService s) => new(
         s.ServiceNo,
         s.Operator,
         MapTiming(s.NextBus),
@@ -92,7 +94,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         MapTiming(s.NextBus3)
     );
 
-    private static ArrivalTiming? MapTiming(LtaArrivalTiming? t)
+    private ArrivalTiming? MapTiming(LtaArrivalTiming? t)
     {
         if (t is null || !TryParseArrival(t.EstimatedArrival, out var estimatedArrival))
             return null;
@@ -112,20 +114,50 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
     private static bool TryParseArrival(string? raw, out DateTimeOffset arrival) =>
         LtaTimestamp.TryParse(raw, out arrival);
 
-    private static CrowdLevel MapLoad(string load) => load switch
+    // The contract has no "unknown" crowd level or bus type, so an unrecognised code keeps its old fallback.
+    // Warning about it means a new LTA code shows up in the logs instead of passing as the best case.
+    private CrowdLevel MapLoad(string? load)
     {
-        "SEA" => CrowdLevel.SeatsAvailable,
-        "SDA" => CrowdLevel.StandingAvailable,
-        "LSD" => CrowdLevel.LimitedStanding,
-        _ => CrowdLevel.SeatsAvailable
-    };
+        switch (load)
+        {
+            case "SEA":
+                return CrowdLevel.SeatsAvailable;
+            case "SDA":
+                return CrowdLevel.StandingAvailable;
+            case "LSD":
+                return CrowdLevel.LimitedStanding;
+            default:
+                LogUnknownCode("Load", Printable(load), nameof(CrowdLevel.SeatsAvailable));
+                return CrowdLevel.SeatsAvailable;
+        }
+    }
 
-    private static BusType MapType(string type) => type switch
+    private BusType MapType(string? type)
     {
-        "DD" => BusType.DoubleDeck,
-        "BD" => BusType.Bendy,
-        _ => BusType.SingleDeck
-    };
+        switch (type)
+        {
+            case "SD":
+                return BusType.SingleDeck;
+            case "DD":
+                return BusType.DoubleDeck;
+            case "BD":
+                return BusType.Bendy;
+            default:
+                LogUnknownCode("Type", Printable(type), nameof(BusType.SingleDeck));
+                return BusType.SingleDeck;
+        }
+    }
+
+    // The code comes from LTA, so cut it short and drop control characters before it reaches a log line.
+    private static string Printable(string? code)
+    {
+        var text = code ?? string.Empty;
+        var shortened = text.Length > MaxLoggedCodeLength ? text[..MaxLoggedCodeLength] : text;
+        return new string(shortened.Select(c => char.IsControl(c) ? '?' : c).ToArray());
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "LTA sent an unknown {Field} code '{Code}', treating it as {Fallback}")]
+    private partial void LogUnknownCode(string field, string code, string fallback);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Fetching bus arrivals for stop {StopCode}")]
     private partial void LogFetchingArrivals(string stopCode);

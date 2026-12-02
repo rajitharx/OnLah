@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnLah.Application.BusArrivals;
@@ -152,7 +153,80 @@ public sealed class LtaBusClientTests
         Assert.Null(service.NextBus3!.DestinationCode);
     }
 
-    private static LtaBusClient CreateClient(FakeHttpMessageHandler handler)
+    [Theory]
+    [InlineData("SEA", "SD")]
+    [InlineData("SDA", "DD")]
+    [InlineData("LSD", "BD")]
+    public async Task GetArrivalsAsync_KnownLoadAndTypeCodes_LogNothing(string load, string type)
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var body = ValidBody.Replace("\"Load\":\"SEA\"", $"\"Load\":\"{load}\"").Replace("\"Type\":\"SD\"", $"\"Type\":\"{type}\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        await client.GetArrivalsAsync("83139");
+
+        Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task GetArrivalsAsync_UnknownLoadCode_StillMapsToSeatsAvailableButWarns()
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var body = ValidBody.Replace("\"Load\":\"SEA\"", "\"Load\":\"XYZ\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        var result = await client.GetArrivalsAsync("83139");
+
+        Assert.Equal(CrowdLevel.SeatsAvailable, result.Value![0].NextBus!.Load);
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Contains("Load", warning.Message);
+        Assert.Contains("XYZ", warning.Message);
+    }
+
+    [Fact]
+    public async Task GetArrivalsAsync_UnknownBusType_StillMapsToSingleDeckButWarns()
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var body = ValidBody.Replace("\"Type\":\"SD\"", "\"Type\":\"TD\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        var result = await client.GetArrivalsAsync("83139");
+
+        Assert.Equal(BusType.SingleDeck, result.Value![0].NextBus!.Type);
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Contains("Type", warning.Message);
+        Assert.Contains("TD", warning.Message);
+    }
+
+    [Fact]
+    public async Task GetLiveArrivalsAsync_UnknownLoadCode_WarnsToo()
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var body = ValidBody.Replace("\"Load\":\"SEA\"", "\"Load\":\"XYZ\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        await client.GetLiveArrivalsAsync("83139");
+
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("XYZ"));
+    }
+
+    [Fact]
+    public async Task GetArrivalsAsync_LongOrControlCharacterCode_IsShortenedAndCleanedInTheLog()
+    {
+        var logger = new RecordingLogger<LtaBusClient>();
+        var hostile = new string('A', 60) + "\\r\\nforged log line";
+        var body = ValidBody.Replace("\"Load\":\"SEA\"", $"\"Load\":\"{hostile}\"");
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)), logger);
+
+        await client.GetArrivalsAsync("83139");
+
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.DoesNotContain("forged", warning.Message);
+        Assert.DoesNotContain("\r", warning.Message);
+        Assert.DoesNotContain("\n", warning.Message);
+    }
+
+    private static LtaBusClient CreateClient(FakeHttpMessageHandler handler, ILogger<LtaBusClient>? logger = null)
     {
         var options = Options.Create(new LtaOptions
         {
@@ -160,7 +234,7 @@ public sealed class LtaBusClientTests
             BaseUrl = "https://lta.test/"
         });
 
-        return new LtaBusClient(new HttpClient(handler), options, NullLogger<LtaBusClient>.Instance);
+        return new LtaBusClient(new HttpClient(handler), options, logger ?? NullLogger<LtaBusClient>.Instance);
     }
 
     private static Task<HttpResponseMessage> Respond(HttpStatusCode status, string body) =>
