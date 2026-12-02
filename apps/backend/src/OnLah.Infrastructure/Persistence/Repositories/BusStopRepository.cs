@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OnLah.Domain.BusStops;
+using OnLah.Domain.Common;
 
 namespace OnLah.Infrastructure.Persistence.Repositories;
 
@@ -11,8 +12,11 @@ internal sealed class BusStopRepository : IBusStopRepository
 
     public BusStopRepository(OnLahDbContext context) => _context = context;
 
-    public async Task<IReadOnlyList<BusStop>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await _context.BusStops.AsNoTracking().ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<BusStop>> GetWithinAsync(GeoBounds bounds, CancellationToken cancellationToken = default) =>
+        await _context.BusStops.AsNoTracking()
+            .Where(s => s.Latitude >= bounds.MinLatitude && s.Latitude <= bounds.MaxLatitude
+                && s.Longitude >= bounds.MinLongitude && s.Longitude <= bounds.MaxLongitude)
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<BusStop>> SearchAsync(StopSearchQuery query, int maxResults, CancellationToken cancellationToken = default)
     {
