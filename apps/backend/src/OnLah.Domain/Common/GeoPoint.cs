@@ -2,7 +2,7 @@ namespace OnLah.Domain.Common;
 
 public readonly record struct GeoPoint(double Latitude, double Longitude)
 {
-    private const double EarthRadiusMeters = 6_371_000;
+    internal const double EarthRadiusMeters = 6_371_000;
 
     // LTA reports "0.0" for a bus it does not track, so a point outside the island is never a real position.
     public bool IsWithinSingapore =>

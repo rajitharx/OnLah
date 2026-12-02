@@ -197,4 +197,64 @@ public sealed class StopSearchQueryTests
 
         Assert.Equal(words, query.Terms.Select(t => t.Text));
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Bukit")]
+    [InlineData("bukit timah")]
+    [InlineData("bt.")]
+    [InlineData("a|b")]
+    [InlineData("(x)")]
+    [InlineData("caf\u00e9")]
+    public void StopSearchTerm_TextThatIsNotLowercaseLettersAndDigits_IsRefused(string text)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => new StopSearchTerm(text, []));
+
+        Assert.Contains("Text", refused.Message);
+    }
+
+    [Theory]
+    [InlineData("bt|x")]
+    [InlineData("")]
+    [InlineData("B")]
+    public void StopSearchTerm_AlternateThatIsNotLowercaseLettersAndDigits_IsRefused(string alternate)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => new StopSearchTerm("bukit", [alternate]));
+
+        Assert.Contains("Alternates", refused.Message);
+    }
+
+    [Fact]
+    public void StopSearchTerm_LowercaseLettersAndDigits_IsAccepted()
+    {
+        var term = new StopSearchTerm("blk12", ["bl"]);
+
+        Assert.Equal("blk12", term.Text);
+        Assert.Equal(["bl"], term.Alternates);
+        Assert.False(term.IsDigits);
+    }
+
+    [Theory]
+    [InlineData("caf\u00e9", new[] { "caf" })]
+    [InlineData("Bukit-Timah\u2122", new[] { "bukit", "timah" })]
+    [InlineData("\u0130stanbul", new[] { "stanbul" })]
+    [InlineData("\u5df4\u58eb 15", new[] { "15" })]
+    [InlineData("\uFF11\uFF12 Bt", new[] { "bt" })]
+    public void Parse_NonAsciiInput_KeepsOnlyLowercaseAsciiWordsAndNeverThrows(string text, string[] expected)
+    {
+        var query = StopSearchQuery.Parse(text);
+
+        Assert.Equal(expected, query.Terms.Select(t => t.Text));
+    }
+
+    [Fact]
+    public void StopSearchTerm_AlternatesListChangedAfterwards_DoesNotChangeTheTerm()
+    {
+        var alternates = new List<string> { "bt" };
+        var term = new StopSearchTerm("bukit", alternates);
+
+        alternates.Add("a|b");
+
+        Assert.Equal(["bt"], term.Alternates);
+    }
 }

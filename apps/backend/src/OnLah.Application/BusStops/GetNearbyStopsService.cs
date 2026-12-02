@@ -16,9 +16,10 @@ public sealed class GetNearbyStopsService
         double radiusMeters,
         CancellationToken cancellationToken = default)
     {
-        var all = await _repository.GetAllAsync(cancellationToken);
+        var bounds = GeoBounds.Around(new GeoPoint(latitude, longitude), radiusMeters);
+        var candidates = await _repository.GetWithinAsync(bounds, cancellationToken);
 
-        var nearby = all
+        var nearby = candidates
             .Select(s => (Stop: s, Distance: Haversine(latitude, longitude, s.Latitude, s.Longitude)))
             .Where(x => x.Distance <= radiusMeters)
             .OrderBy(x => x.Distance)
