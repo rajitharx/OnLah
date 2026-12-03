@@ -2,7 +2,6 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using OnLah.Api.Middleware;
 using OnLah.Application.RouteTracker;
-using OnLah.Domain.Common;
 
 namespace OnLah.Api.Endpoints.RouteTracker;
 
@@ -25,23 +24,14 @@ internal static class RouteTrackerEndpoints
     {
         var validation = await validator.ValidateAsync(new GetRouteTrackerRequest(busStopCode, serviceNo, direction, destinationCode), cancellationToken);
         if (!validation.IsValid)
-            return TypedResults.Problem(
-                detail: string.Join("; ", validation.Errors.Select(e => e.ErrorMessage)),
-                statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Problems.Invalid(validation);
 
         var result = await service.GetAsync(busStopCode, serviceNo, direction, destinationCode, cancellationToken);
         if (result.IsFailure)
-            return TypedResults.Problem(detail: result.Error.Description, statusCode: StatusFor(result.Error.Kind));
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }
-
-    private static int StatusFor(ErrorKind kind) => kind switch
-    {
-        ErrorKind.NotFound => StatusCodes.Status404NotFound,
-        ErrorKind.Unavailable => StatusCodes.Status502BadGateway,
-        _ => StatusCodes.Status500InternalServerError,
-    };
 }
 
 internal sealed record GetRouteTrackerRequest(string BusStopCode, string ServiceNo, int? Direction, string? DestinationCode = null);

@@ -5,14 +5,12 @@ using OnLah.Application.BusStops;
 
 namespace OnLah.Api.Endpoints.BusStops;
 
-internal static partial class BusStopEndpoints
+internal static class BusStopEndpoints
 {
-    private static readonly TimeSpan ReferenceDataMaxAge = TimeSpan.FromHours(1);
-
     internal static RouteGroupBuilder MapBusStopEndpoints(this RouteGroupBuilder group)
     {
-        group.MapGet("bus-stops/nearby", GetNearbyAsync).CachePrivate(ReferenceDataMaxAge);
-        group.MapGet("bus-stops/search", SearchAsync).CachePublic(ReferenceDataMaxAge);
+        group.MapGet("bus-stops/nearby", GetNearbyAsync).CachePrivate(CacheLifetimes.ReferenceData);
+        group.MapGet("bus-stops/search", SearchAsync).CachePublic(CacheLifetimes.ReferenceData);
         group.MapPost("admin/bus-stops/sync", TriggerSyncAsync).AddEndpointFilter<AdminKeyFilter>();
         return group;
     }
@@ -27,16 +25,12 @@ internal static partial class BusStopEndpoints
     {
         var validation = await validator.ValidateAsync(new GetNearbyStopsRequest(lat, lng, radiusMeters), cancellationToken);
         if (!validation.IsValid)
-            return TypedResults.Problem(
-                detail: string.Join("; ", validation.Errors.Select(e => e.ErrorMessage)),
-                statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Problems.Invalid(validation);
 
         var result = await service.GetNearbyAsync(lat, lng, radiusMeters, cancellationToken);
 
         if (result.IsFailure)
-            return TypedResults.Problem(
-                detail: result.Error.Description,
-                statusCode: StatusCodes.Status500InternalServerError);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }
@@ -49,41 +43,21 @@ internal static partial class BusStopEndpoints
     {
         var validation = await validator.ValidateAsync(new SearchBusStopsRequest(query), cancellationToken);
         if (!validation.IsValid)
-            return TypedResults.Problem(
-                detail: string.Join("; ", validation.Errors.Select(e => e.ErrorMessage)),
-                statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Problems.Invalid(validation);
 
         var result = await service.SearchAsync(query, cancellationToken);
 
         if (result.IsFailure)
-            return TypedResults.Problem(
-                detail: result.Error.Description,
-                statusCode: StatusCodes.Status500InternalServerError);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }
 
-    private static async Task<Results<Ok<BusStopSyncResponse>, ProblemHttpResult>> TriggerSyncAsync(
+    private static Task<Results<Ok<BusStopSyncResponse>, ProblemHttpResult>> TriggerSyncAsync(
         BusStopSyncService syncService,
         ILogger<BusStopSyncService> logger,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var result = await syncService.SyncAsync(cancellationToken);
-            return result.IsSuccess ? TypedResults.Ok(new BusStopSyncResponse(result.Value)) : SyncProblem.From(result.Error);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogSyncFailed(logger, ex);
-            return TypedResults.Problem(
-                detail: "Bus stop sync failed. Check server logs for details.",
-                statusCode: StatusCodes.Status502BadGateway);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Bus stop sync failed")]
-    private static partial void LogSyncFailed(ILogger logger, Exception exception);
+        CancellationToken cancellationToken) =>
+        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), count => new BusStopSyncResponse(count), logger, "Bus stop sync");
 }
 
 internal sealed record GetNearbyStopsRequest(double Lat, double Lng, double RadiusMeters);

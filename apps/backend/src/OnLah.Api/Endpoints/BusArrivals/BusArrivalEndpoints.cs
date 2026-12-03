@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using OnLah.Api.Middleware;
 using OnLah.Application.BusArrivals;
 using OnLah.Application.Common.Interfaces;
-using OnLah.Domain.Common;
 
 namespace OnLah.Api.Endpoints.BusArrivals;
 
@@ -24,26 +23,15 @@ internal static class BusArrivalEndpoints
     {
         var validation = await validator.ValidateAsync(new GetBusArrivalsRequest(stopCode), cancellationToken);
         if (!validation.IsValid)
-            return TypedResults.Problem(
-                detail: string.Join("; ", validation.Errors.Select(e => e.ErrorMessage)),
-                statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Problems.Invalid(validation);
 
         var result = await service.GetAsync(stopCode, cancellationToken);
 
         if (result.IsFailure)
-            return TypedResults.Problem(
-                detail: result.Error.Description,
-                statusCode: StatusFor(result.Error.Kind));
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(new BusArrivalsResponse(stopCode, clock.UtcNow, result.Value!));
     }
-
-    private static int StatusFor(ErrorKind kind) => kind switch
-    {
-        ErrorKind.NotFound => StatusCodes.Status404NotFound,
-        ErrorKind.Unavailable => StatusCodes.Status502BadGateway,
-        _ => StatusCodes.Status500InternalServerError
-    };
 }
 
 internal sealed record GetBusArrivalsRequest(string StopCode);
