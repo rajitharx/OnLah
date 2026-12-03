@@ -45,17 +45,10 @@ internal sealed class BusStopRepository : IBusStopRepository
     }
 
     public Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusStop> stops, CancellationToken cancellationToken = default) =>
-        _context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        _context.RunUnderSyncLockAsync(SyncLocks.BusStops, async ct =>
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
-            if (!await _context.Database.TryAcquireForTransactionAsync(SyncLocks.BusStops, ct))
-                return false;
-
             await _context.BusStops.ExecuteDeleteAsync(ct);
             await _context.BusStops.AddRangeAsync(stops, ct);
-            await _context.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return true;
         }, cancellationToken);
 
     public async Task<IReadOnlyList<BusStop>> GetByCodesAsync(IEnumerable<string> busStopCodes, CancellationToken cancellationToken = default)

@@ -31,9 +31,8 @@ group B (#22).
 ### Observations from the group A reviews
 
 - **Retry and the change tracker.** `ReplaceAllAsync` in both repositories runs inside an execution strategy that retries
-  the whole delegate on the same `DbContext`. If a transient failure comes at commit, entities from the first attempt may
-  still be tracked when the retry adds them again. It predates group A and was not reproduced, so nothing changed. A
-  fix would be a `ChangeTracker.Clear()` at the start of the delegate, with a test that forces a commit failure.
+  the whole delegate on the same `DbContext`, so entities from a failed attempt could still be tracked when the retry
+  added them again. Fixed in #106: the shared sync helper clears the change tracker at the start of each attempt.
 - **Warning volume.** An unknown load or type code (#6) logs once per bus, so a new LTA code on many buses repeats the
   warning on every poll. Deduplicating it needs shared state, which the backend rules rule out, so it stays.
 - **No nearby-stops index.** #4 filters by latitude and longitude in the database but adds no index. The table is about
@@ -81,12 +80,16 @@ group B (#22).
 | 31 | `MapTiming` and `MapLiveBus` both parse monitored, feature, destination and type | `LtaBusClient.cs:96-110`, `LtaBusClient.Live.cs:27-42` | fixed in #103 |
 | 32 | Load and type code mapping split across layers | `LtaBusClient.cs:116-129`, `RouteTrackerService.cs:130-142` | fixed in #103 |
 | 33 | Single-flight caching duplicated | `CachedBusArrivalClient.cs`, `CachedTrainAlertClient.cs` | fixed in #105 |
-| 34 | Transaction and advisory-lock scaffold duplicated | `BusNetworkRepository.cs:41-55`, `BusStopRepository.cs:43-55` | open |
-| 35 | The two sync services are structurally identical | `BusStopSyncService.cs`, `BusNetworkSyncService.cs` | open |
+| 34 | Transaction and advisory-lock scaffold duplicated | `BusNetworkRepository.cs:41-55`, `BusStopRepository.cs:43-55` | fixed in #106 |
+| 35 | The two sync services are structurally identical | `BusStopSyncService.cs`, `BusNetworkSyncService.cs` | not changed on purpose, see the note below the table |
 | 36 | Case-insensitive fallback duplicated | `GetBusServiceDetailsService.cs:21-27`, `RouteTrackerService.cs:54-62` | open |
 | 37 | Stop lookup by code repeated | `GetBusServiceDetailsService.LookupStopsAsync`, `RouteTrackerService.LoadStopsAsync`, `GetBusArrivalsService.LoadRoutesAsync` | open |
 | 38 | Failure classification split between `IsExpectedFailure` and `LogFailure`; the default branch mislabels exceptions | `LtaTrainAlertClient.cs:56-77` | open |
 | 39 | `Create` factories only repeat `required` initializers | `BusRoute.cs:20-47`, `BusService.cs:18-43`, `BusStop.cs:13-26` | open |
+
+**Note on #35.** The two sync services differ in what they read (one dataset against two), in their size checks and in
+their log messages. A shared base would need generics and a hook for each difference, and would read worse than the few
+lines it saves. The part that really was identical, the transaction and lock, is shared in #106.
 
 ## C. Layering and design
 

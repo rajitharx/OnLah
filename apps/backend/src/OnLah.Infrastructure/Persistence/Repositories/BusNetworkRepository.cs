@@ -39,18 +39,11 @@ internal sealed class BusNetworkRepository : IBusNetworkRepository
         (await _context.BusServices.CountAsync(cancellationToken), await _context.BusRoutes.CountAsync(cancellationToken));
 
     public Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusService> services, IReadOnlyCollection<BusRoute> routes, CancellationToken cancellationToken = default) =>
-        _context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+        _context.RunUnderSyncLockAsync(SyncLocks.BusNetwork, async ct =>
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(ct);
-            if (!await _context.Database.TryAcquireForTransactionAsync(SyncLocks.BusNetwork, ct))
-                return false;
-
             await _context.BusRoutes.ExecuteDeleteAsync(ct);
             await _context.BusServices.ExecuteDeleteAsync(ct);
             await _context.BusServices.AddRangeAsync(services, ct);
             await _context.BusRoutes.AddRangeAsync(routes, ct);
-            await _context.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return true;
         }, cancellationToken);
 }
