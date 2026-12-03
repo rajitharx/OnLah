@@ -184,6 +184,18 @@ public sealed class LtaTrainAlertClientTests
     }
 
     [Fact]
+    public async Task GetAlertsAsync_ValidJsonOfTheWrongShape_ReturnsUnavailableAndLogsAMalformedResponse()
+    {
+        var logger = new RecordingLogger<LtaTrainAlertClient>();
+        var client = CreateClient("""{"value":"not an object"}""", logger: logger);
+
+        var result = await client.GetAlertsAsync();
+
+        Assert.Equal(ErrorKind.Unavailable, result.Error.Kind);
+        Assert.Equal("LTA returned a malformed train alerts response", Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning).Message);
+    }
+
+    [Fact]
     public async Task GetAlertsAsync_CallerCancels_LetsTheCancellationThrough()
     {
         using var cts = new CancellationTokenSource();

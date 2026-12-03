@@ -73,6 +73,8 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
             case FailureKind.MalformedResponse:
                 LogMalformedResponse(ex);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(failure), failure, "No log message for this failure kind.");
         }
     }
 
