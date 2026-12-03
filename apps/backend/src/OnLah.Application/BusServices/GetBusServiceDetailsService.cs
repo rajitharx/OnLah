@@ -18,18 +18,12 @@ public sealed class GetBusServiceDetailsService
 
     public async Task<Result<BusServiceDetailsDto>> GetAsync(string serviceNo, CancellationToken cancellationToken = default)
     {
-        var services = await _network.GetServicesAsync(serviceNo, cancellationToken);
-        var uppercase = serviceNo.ToUpperInvariant();
-        if (services.Count == 0 && uppercase != serviceNo)
-        {
-            services = await _network.GetServicesAsync(uppercase, cancellationToken);
-            serviceNo = uppercase;
-        }
-
+        var (services, number) = await ServiceNumberLookup.LoadAsync(
+            serviceNo, candidate => _network.GetServicesAsync(candidate, cancellationToken));
         if (services.Count == 0)
             return DomainError.NotFound("BusService");
 
-        var routes = await _network.GetRoutesAsync(serviceNo, cancellationToken);
+        var routes = await _network.GetRoutesAsync(number, cancellationToken);
         var stopLookup = await LookupStopsAsync(services, routes, cancellationToken);
 
         var directions = services
@@ -38,7 +32,7 @@ public sealed class GetBusServiceDetailsService
             .ToList();
 
         var operators = services.Select(s => s.Operator).Distinct().Order().ToList();
-        return new BusServiceDetailsDto(serviceNo, operators, directions);
+        return new BusServiceDetailsDto(number, operators, directions);
     }
 
     private async Task<IReadOnlyDictionary<string, BusStop>> LookupStopsAsync(
@@ -48,12 +42,9 @@ public sealed class GetBusServiceDetailsService
     {
         var codes = services
             .SelectMany(s => new[] { s.OriginCode, s.DestinationCode })
-            .Concat(routes.Select(r => r.BusStopCode))
-            .Distinct()
-            .ToList();
+            .Concat(routes.Select(r => r.BusStopCode));
 
-        var found = await _stops.GetByCodesAsync(codes, cancellationToken);
-        return found.ToDictionary(s => s.BusStopCode);
+        return await _stops.ByCodeAsync(codes, cancellationToken);
     }
 
     private static BusServiceDirectionDto BuildDirection(

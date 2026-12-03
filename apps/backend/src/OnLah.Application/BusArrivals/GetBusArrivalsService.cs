@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using OnLah.Application.Common;
 using OnLah.Application.Common.Interfaces;
 using OnLah.Application.RouteTracker;
 using OnLah.Domain.BusNetwork;
@@ -46,8 +47,8 @@ public sealed partial class GetBusArrivalsService(
         try
         {
             var directions = await network.GetServicesForStopAsync(stopCode, cancellationToken);
-            var codes = directions.SelectMany(d => new[] { d.OriginCode, d.DestinationCode }).Distinct().ToList();
-            var names = (await stops.GetByCodesAsync(codes, cancellationToken)).ToDictionary(s => s.BusStopCode, s => s.Description);
+            var codes = directions.SelectMany(d => new[] { d.OriginCode, d.DestinationCode });
+            var names = (await stops.ByCodeAsync(codes, cancellationToken)).ToDictionary(s => s.Key, s => s.Value.Description);
 
             return directions
                 .Where(d => names.ContainsKey(d.OriginCode) && names.ContainsKey(d.DestinationCode))
