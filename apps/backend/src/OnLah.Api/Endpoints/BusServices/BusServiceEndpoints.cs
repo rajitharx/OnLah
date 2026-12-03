@@ -26,7 +26,7 @@ internal static class BusServiceEndpoints
 
         var result = await service.GetAsync(serviceNo, cancellationToken);
         if (result.IsFailure)
-            return Problems.From(result.Error);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }

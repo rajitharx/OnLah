@@ -20,11 +20,6 @@ internal sealed class CacheControlFilter(string headerValue, bool successOnly) :
     }
 }
 
-internal static class CacheLifetimes
-{
-    internal static readonly TimeSpan ReferenceData = TimeSpan.FromHours(1);
-}
-
 internal static class CacheControlExtensions
 {
     internal static TBuilder CachePublic<TBuilder>(this TBuilder builder, TimeSpan maxAge)

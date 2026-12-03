@@ -60,6 +60,7 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
         var response = await SendSyncAsync();
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Contains("Bus stop sync failed. Check server logs for details.", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]

@@ -81,6 +81,7 @@ public sealed class BusServiceEndpointTests(ApiFactory factory) : IClassFixture<
         var response = await SendSyncAsync();
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Contains("Bus network sync failed. Check server logs for details.", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]

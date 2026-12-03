@@ -23,9 +23,9 @@ public sealed class ProblemsTests
     [InlineData(ErrorKind.Unavailable, 502)]
     [InlineData(ErrorKind.Failure, 500)]
     [InlineData(ErrorKind.Conflict, 500)]
-    public void From_ErrorKind_MapsToTheStatusWithTheErrorDescription(ErrorKind kind, int status)
+    public void FromUseCase_ErrorKind_MapsToTheStatusWithTheErrorDescription(ErrorKind kind, int status)
     {
-        var problem = Problems.From(new DomainError("Some.Code", "Something happened.", kind));
+        var problem = Problems.FromUseCase(new DomainError("Some.Code", "Something happened.", kind));
 
         Assert.Equal(status, problem.StatusCode);
         Assert.Equal("Something happened.", problem.ProblemDetails.Detail);

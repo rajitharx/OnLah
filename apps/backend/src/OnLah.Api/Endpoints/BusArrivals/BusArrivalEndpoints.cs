@@ -28,7 +28,7 @@ internal static class BusArrivalEndpoints
         var result = await service.GetAsync(stopCode, cancellationToken);
 
         if (result.IsFailure)
-            return Problems.From(result.Error);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(new BusArrivalsResponse(stopCode, clock.UtcNow, result.Value!));
     }

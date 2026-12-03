@@ -28,7 +28,7 @@ internal static class RouteTrackerEndpoints
 
         var result = await service.GetAsync(busStopCode, serviceNo, direction, destinationCode, cancellationToken);
         if (result.IsFailure)
-            return Problems.From(result.Error);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }

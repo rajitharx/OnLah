@@ -30,7 +30,7 @@ internal static class BusStopEndpoints
         var result = await service.GetNearbyAsync(lat, lng, radiusMeters, cancellationToken);
 
         if (result.IsFailure)
-            return Problems.From(result.Error);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }
@@ -48,7 +48,7 @@ internal static class BusStopEndpoints
         var result = await service.SearchAsync(query, cancellationToken);
 
         if (result.IsFailure)
-            return Problems.From(result.Error);
+            return Problems.FromUseCase(result.Error);
 
         return TypedResults.Ok(result.Value!);
     }
