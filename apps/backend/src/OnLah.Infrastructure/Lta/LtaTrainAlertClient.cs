@@ -28,9 +28,9 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
         {
             return await FetchAsync(cancellationToken);
         }
-        catch (Exception ex) when (IsExpectedFailure(ex, cancellationToken))
+        catch (Exception ex) when (Classify(ex, cancellationToken) is { } failure)
         {
-            LogFailure(ex);
+            LogFailure(failure, ex);
             return Unavailable();
         }
     }
@@ -48,24 +48,33 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
         return raw?.Value is null ? Unavailable() : Map(raw.Value);
     }
 
-    // A caller's own cancellation is not a failure, so it keeps propagating.
-    private static bool IsExpectedFailure(Exception ex, CancellationToken cancellationToken) =>
-        ex is HttpRequestException or JsonException
-        || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested);
+    private enum FailureKind { Request, Timeout, MalformedResponse }
 
-    private void LogFailure(Exception ex)
+    // The one place that decides what counts as an expected failure and what it is. Anything else, and a caller's own
+    // cancellation, is not an LTA outage, so it keeps propagating.
+    private static FailureKind? Classify(Exception ex, CancellationToken cancellationToken) => ex switch
     {
-        switch (ex)
+        HttpRequestException => FailureKind.Request,
+        TaskCanceledException when !cancellationToken.IsCancellationRequested => FailureKind.Timeout,
+        JsonException => FailureKind.MalformedResponse,
+        _ => null,
+    };
+
+    private void LogFailure(FailureKind failure, Exception ex)
+    {
+        switch (failure)
         {
-            case HttpRequestException:
+            case FailureKind.Request:
                 LogRequestFailed(ex);
                 break;
-            case TaskCanceledException:
+            case FailureKind.Timeout:
                 LogTimeout(ex);
                 break;
-            default:
+            case FailureKind.MalformedResponse:
                 LogMalformedResponse(ex);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(failure), failure, "No log message for this failure kind.");
         }
     }
 
