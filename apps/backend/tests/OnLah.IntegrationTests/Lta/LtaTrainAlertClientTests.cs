@@ -147,6 +147,67 @@ public sealed class LtaTrainAlertClientTests
         Assert.Empty(Assert.Single(result.Value!.Alerts).Stations);
     }
 
+    [Fact]
+    public async Task GetAlertsAsync_TransportFailure_ReturnsUnavailableAndLogsARequestFailure()
+    {
+        var logger = new RecordingLogger<LtaTrainAlertClient>();
+        var client = CreateThrowingClient(new HttpRequestException("boom"), logger);
+
+        var result = await client.GetAlertsAsync();
+
+        Assert.Equal(ErrorKind.Unavailable, result.Error.Kind);
+        Assert.Equal("LTA train alerts request failed", Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning).Message);
+    }
+
+    [Fact]
+    public async Task GetAlertsAsync_RequestTimesOut_ReturnsUnavailableAndLogsATimeout()
+    {
+        var logger = new RecordingLogger<LtaTrainAlertClient>();
+        var client = CreateThrowingClient(new TaskCanceledException("timed out"), logger);
+
+        var result = await client.GetAlertsAsync();
+
+        Assert.Equal(ErrorKind.Unavailable, result.Error.Kind);
+        Assert.Equal("LTA train alerts request timed out", Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning).Message);
+    }
+
+    [Fact]
+    public async Task GetAlertsAsync_MalformedBody_ReturnsUnavailableAndLogsAMalformedResponse()
+    {
+        var logger = new RecordingLogger<LtaTrainAlertClient>();
+        var client = CreateClient("<html>maintenance</html>", logger: logger);
+
+        var result = await client.GetAlertsAsync();
+
+        Assert.Equal(ErrorKind.Unavailable, result.Error.Kind);
+        Assert.Equal("LTA returned a malformed train alerts response", Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning).Message);
+    }
+
+    [Fact]
+    public async Task GetAlertsAsync_CallerCancels_LetsTheCancellationThrough()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var client = CreateThrowingClient(new TaskCanceledException("cancelled", null, cts.Token), new RecordingLogger<LtaTrainAlertClient>());
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetAlertsAsync(cts.Token));
+    }
+
+    [Fact]
+    public async Task GetAlertsAsync_UnexpectedException_IsNotHiddenAsUnavailable()
+    {
+        var client = CreateThrowingClient(new InvalidOperationException("bug"), new RecordingLogger<LtaTrainAlertClient>());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.GetAlertsAsync());
+    }
+
+    private static LtaTrainAlertClient CreateThrowingClient(Exception exception, ILogger<LtaTrainAlertClient> logger)
+    {
+        var handler = new FakeHttpMessageHandler(_ => Task.FromException<HttpResponseMessage>(exception));
+        var options = Options.Create(new LtaOptions { AccountKey = "test-account-key", BaseUrl = "https://lta.test/" });
+        return new LtaTrainAlertClient(new HttpClient(handler), options, logger);
+    }
+
     private static LtaTrainAlertClient CreateClient(
         string body,
         HttpStatusCode status = HttpStatusCode.OK,
