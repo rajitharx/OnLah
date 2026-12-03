@@ -1,15 +1,15 @@
 using OnLah.Application.Common;
 using OnLah.Domain.BusNetwork;
+using OnLah.Domain.Common;
 
 namespace OnLah.Application.RouteTracker;
 
 /// <summary>
 /// The first and last bus times LTA publishes for a stop, used to tell "not in operation" from "no estimate".
-/// Singapore has no daylight saving, so a fixed +08:00 offset is enough and avoids a tz database in the container.
+/// Clock times are read in Singapore time.
 /// </summary>
 public sealed class ServiceHours
 {
-    private static readonly TimeSpan Singapore = TimeSpan.FromHours(8);
     private static readonly TimeSpan LastBusEarly = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan LastBusLate = TimeSpan.FromMinutes(30);
 
@@ -33,7 +33,7 @@ public sealed class ServiceHours
     // Yesterday's overnight bus still counts when today has no times of its own.
     public bool? IsInOperation(DateTimeOffset now)
     {
-        var local = now.ToOffset(Singapore);
+        var local = SingaporeTime.ToLocal(now);
         var minute = local.Hour * 60 + local.Minute;
         var yesterday = ScheduleFor(local.AddDays(-1).DayOfWeek);
         if (yesterday is { PassesMidnight: true } && minute <= yesterday.LastMinute)
@@ -49,8 +49,8 @@ public sealed class ServiceHours
     /// </summary>
     public bool IsLastBus(DateTimeOffset estimatedArrival)
     {
-        var local = estimatedArrival.ToOffset(Singapore);
-        var serviceDay = new DateTimeOffset(local.Date, Singapore);
+        var local = SingaporeTime.ToLocal(estimatedArrival);
+        var serviceDay = new DateTimeOffset(local.Date, SingaporeTime.Offset);
         return IsNearLastBus(serviceDay, local) || IsNearLastBus(serviceDay.AddDays(-1), local);
     }
 

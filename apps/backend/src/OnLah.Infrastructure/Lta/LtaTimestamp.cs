@@ -1,4 +1,5 @@
 using System.Globalization;
+using OnLah.Domain.Common;
 
 namespace OnLah.Infrastructure.Lta;
 
@@ -8,8 +9,6 @@ namespace OnLah.Infrastructure.Lta;
 /// </summary>
 internal static class LtaTimestamp
 {
-    private static readonly TimeSpan Singapore = TimeSpan.FromHours(8);
-
     internal static bool TryParse(string? raw, out DateTimeOffset value)
     {
         value = default;
@@ -19,7 +18,7 @@ internal static class LtaTimestamp
         if (parsed.Kind != DateTimeKind.Unspecified)
             return DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
 
-        value = new DateTimeOffset(parsed, Singapore);
+        value = new DateTimeOffset(parsed, SingaporeTime.Offset);
         return true;
     }
 }

@@ -32,4 +32,12 @@ public sealed class GeoPointTests
     {
         Assert.Equal(expected, new GeoPoint(latitude, longitude).IsWithinSingapore);
     }
+
+    [Fact]
+    public void DistanceMetersTo_OneDegreeOfLatitude_ReturnsAbout111Kilometres()
+    {
+        var distance = new GeoPoint(0, 0).DistanceMetersTo(new GeoPoint(1, 0));
+
+        Assert.InRange(distance, 110_000, 112_000);
+    }
 }

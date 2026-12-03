@@ -47,8 +47,8 @@ group B (#22).
 | 24 | The 422 validation-mapping block repeated five times | `BusArrivalEndpoints.cs`, `BusServiceEndpoints.cs`, `BusStopEndpoints.cs` (twice), `RouteTrackerEndpoints.cs` | fixed in #101 |
 | 25 | `StatusFor` duplicated | `BusArrivalEndpoints.cs`, `RouteTrackerEndpoints.cs:39-44` | fixed in #101 |
 | 26 | `ReferenceDataMaxAge` duplicated | `BusServiceEndpoints.cs:11`, `BusStopEndpoints.cs:10` | fixed in #101 |
-| 27 | `Haversine` duplicates `GeoPoint.DistanceMetersTo`, including the radius constant and `ToRadians` | `OnLah.Application/BusStops/GetNearbyStopsService.cs:37-48`, `OnLah.Domain/Common/GeoPoint.cs:11-18` | open |
-| 28 | Singapore offset defined twice | `OnLah.Application/RouteTracker/ServiceHours.cs:11`, `OnLah.Infrastructure/Lta/LtaTrainAlertClient.cs:97-98` | open |
+| 27 | `Haversine` duplicates `GeoPoint.DistanceMetersTo`, including the radius constant and `ToRadians` | `OnLah.Application/BusStops/GetNearbyStopsService.cs:37-48`, `OnLah.Domain/Common/GeoPoint.cs:11-18` | fixed in #102 |
+| 28 | Singapore offset defined twice | `OnLah.Application/RouteTracker/ServiceHours.cs:11`, `OnLah.Infrastructure/Lta/LtaTrainAlertClient.cs:97-98` | fixed in #102 |
 | 29 | HttpClient setup (base address, timeout, `AccountKey` header literal) copied in four LTA constructors, each mutating the injected client | `LtaBusClient.cs:17-26`, `LtaBusNetworkClient.cs:16-24`, `LtaBusStopClient.cs:15-23`, `LtaTrainAlertClient.cs:18-26` | open |
 | 30 | Paging loop and `PageSize = 500` duplicated | `LtaBusNetworkClient.cs:12, 32-48`, `LtaBusStopClient.cs:11, 25-39` | fixed in #95, as part of #3 |
 | 31 | `MapTiming` and `MapLiveBus` both parse monitored, feature, destination and type | `LtaBusClient.cs:96-110`, `LtaBusClient.Live.cs:27-42` | open |
