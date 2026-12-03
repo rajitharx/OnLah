@@ -81,15 +81,6 @@ public sealed class GetNearbyStopsServiceTests
         Assert.Empty(result.Value!);
     }
 
-    [Fact]
-    public void Haversine_KnownDistance_ReturnsApproximateMetres()
-    {
-        // One degree of latitude ≈ 111,320 metres
-        var distance = GetNearbyStopsService.Haversine(0, 0, 1, 0);
-
-        Assert.InRange(distance, 110_000, 112_000);
-    }
-
     private static BusStop MakeStop(string code, double lat, double lng) =>
         BusStop.Create(code, "Test Rd", "Test Stop", lat, lng);
 
@@ -107,7 +98,7 @@ public sealed class GetNearbyStopsServiceTests
     public async Task GetNearbyAsync_StopExactlyAtTheRadius_IsIncluded()
     {
         _repository.GetWithinAsync(Arg.Any<GeoBounds>(), Arg.Any<CancellationToken>()).Returns([MakeStop("67009", UserLat + 0.001, UserLng)]);
-        var exact = GetNearbyStopsService.Haversine(UserLat, UserLng, UserLat + 0.001, UserLng);
+        var exact = new GeoPoint(UserLat, UserLng).DistanceMetersTo(new GeoPoint(UserLat + 0.001, UserLng));
 
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, exact);
 
