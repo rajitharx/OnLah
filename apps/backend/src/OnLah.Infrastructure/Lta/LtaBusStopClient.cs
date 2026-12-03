@@ -15,10 +15,7 @@ internal sealed partial class LtaBusStopClient : ILtaBusStopClient
     {
         _httpClient = httpClient;
         _logger = logger;
-        var opt = options.Value;
-        _httpClient.BaseAddress = new Uri(opt.BaseUrl);
-        _httpClient.Timeout = TimeSpan.FromSeconds(opt.TimeoutSeconds);
-        _httpClient.DefaultRequestHeaders.Add("AccountKey", opt.AccountKey);
+        _httpClient.ConfigureForLta(options.Value);
     }
 
     public async IAsyncEnumerable<LtaBusStop> GetAllStopsAsync(

@@ -115,9 +115,9 @@ public sealed class RouteTrackerService(
             bus.EstimatedArrival,
             minutes,
             minutes == 0 ? "Arr" : $"{minutes} min",
-            LoadCode(bus.Load),
+            LtaCodes.LoadCode(bus.Load),
             bus.IsWheelchairAccessible ? "WAB" : null,
-            TypeCode(bus.Type),
+            LtaCodes.TypeCode(bus.Type),
             bus.IsMonitored,
             position.StopsAway,
             position.NearestStopCode);
@@ -125,18 +125,4 @@ public sealed class RouteTrackerService(
 
     private static TrackerStopDto ToDto(RouteStop stop) =>
         new(stop.Sequence, stop.Code, stop.Description, stop.RoadName, stop.DistanceKm);
-
-    private static string LoadCode(CrowdLevel load) => load switch
-    {
-        CrowdLevel.StandingAvailable => "SDA",
-        CrowdLevel.LimitedStanding => "LSD",
-        _ => "SEA",
-    };
-
-    private static string TypeCode(BusType type) => type switch
-    {
-        BusType.DoubleDeck => "DD",
-        BusType.Bendy => "BD",
-        _ => "SD",
-    };
 }
