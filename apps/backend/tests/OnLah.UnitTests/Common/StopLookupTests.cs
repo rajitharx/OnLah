@@ -34,4 +34,14 @@ public sealed class StopLookupTests
         Assert.False(byCode.ContainsKey("99999"));
         Assert.Single(byCode);
     }
+
+    [Fact]
+    public async Task ByCodeAsync_NoCodes_ReturnsAnEmptyLookup()
+    {
+        _stops.GetByCodesAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        var byCode = await _stops.ByCodeAsync([], CancellationToken.None);
+
+        Assert.Empty(byCode);
+    }
 }
