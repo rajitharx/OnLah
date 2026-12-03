@@ -64,7 +64,7 @@ group B (#22).
 | 19 | Lazy `IEnumerable` is re-enumerated on each execution-strategy retry | `OnLah.Infrastructure/Persistence/Repositories/BusNetworkRepository.cs:41-55` | fixed in #97 |
 | 20 | Two independent DB queries are awaited one after the other | `OnLah.Application/BusArrivals/GetBusArrivalsService.cs:24-25` | won't fix: both queries use one scoped `DbContext`, which is not thread-safe |
 | 21 | Misleading empty-lookup expression: the `ArrivalRoute("", "", "")` selector never runs | `OnLah.Application/BusArrivals/GetBusArrivalsService.cs:60` | fixed in #98 |
-| 22 | The cache calls the inner client while holding its lock | `OnLah.Application/BusArrivals/CachedBusArrivalClient.cs:42`, `OnLah.Application/TrainAlerts/CachedTrainAlertClient.cs:39` | moved to group B (the two cache classes that #33 merges) |
+| 22 | The cache calls the inner client while holding its lock | `OnLah.Application/BusArrivals/CachedBusArrivalClient.cs:42`, `OnLah.Application/TrainAlerts/CachedTrainAlertClient.cs:39` | fixed in #105, with #33 |
 
 ## B. Duplication
 
@@ -80,7 +80,7 @@ group B (#22).
 | 30 | Paging loop and `PageSize = 500` duplicated | `LtaBusNetworkClient.cs:12, 32-48`, `LtaBusStopClient.cs:11, 25-39` | fixed in #95, as part of #3 |
 | 31 | `MapTiming` and `MapLiveBus` both parse monitored, feature, destination and type | `LtaBusClient.cs:96-110`, `LtaBusClient.Live.cs:27-42` | fixed in #103 |
 | 32 | Load and type code mapping split across layers | `LtaBusClient.cs:116-129`, `RouteTrackerService.cs:130-142` | fixed in #103 |
-| 33 | Single-flight caching duplicated | `CachedBusArrivalClient.cs`, `CachedTrainAlertClient.cs` | open |
+| 33 | Single-flight caching duplicated | `CachedBusArrivalClient.cs`, `CachedTrainAlertClient.cs` | fixed in #105 |
 | 34 | Transaction and advisory-lock scaffold duplicated | `BusNetworkRepository.cs:41-55`, `BusStopRepository.cs:43-55` | open |
 | 35 | The two sync services are structurally identical | `BusStopSyncService.cs`, `BusNetworkSyncService.cs` | open |
 | 36 | Case-insensitive fallback duplicated | `GetBusServiceDetailsService.cs:21-27`, `RouteTrackerService.cs:54-62` | open |
@@ -128,5 +128,5 @@ group B (#22).
 | 68 | Field declared mid-class | `LtaTrainAlertClient.cs:97-98` | open |
 | 69 | `LtaService` name clashes with the domain `BusService` concept | `LtaBusArrivalResponse.cs:10` | open |
 | 70 | Nested ternary with a pattern binding is hard to read | `ServiceRoute.cs:37` | open |
-| 71 | Cache prune scans every entry under the lock on each miss | `CachedBusArrivalClient.cs:57-61` | open |
+| 71 | Cache prune scans every entry under the lock on each miss | `CachedBusArrivalClient.cs:57-61` | fixed in #105 |
 | 72 | Unbounded list passed into `Contains` | `BusStopRepository.cs:57-63` | open |
