@@ -64,4 +64,22 @@ public sealed class SyncLocksTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(1, await checkDb.BusStops.CountAsync());
         Assert.True(await checkDb.RunUnderSyncLockAsync(SyncLocks.BusStops, _ => Task.CompletedTask));
     }
+
+    [Fact]
+    public async Task RunUnderSyncLockAsync_EntitiesTrackedBeforeTheAttempt_AreNotSavedWithIt()
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OnLahDbContext>();
+        await db.BusStops.ExecuteDeleteAsync();
+        await db.BusStops.AddAsync(BusStop.Create("20003", "Rd", "Left over from an earlier attempt", 1.3, 103.8));
+
+        await db.RunUnderSyncLockAsync(SyncLocks.BusStops, async ct =>
+        {
+            await db.BusStops.AddAsync(BusStop.Create("20004", "Rd", "This attempt", 1.3, 103.8), ct);
+        });
+
+        using var check = factory.Services.CreateScope();
+        var saved = await check.ServiceProvider.GetRequiredService<OnLahDbContext>().BusStops.Select(s => s.BusStopCode).ToListAsync();
+        Assert.Equal(["20004"], saved);
+    }
 }

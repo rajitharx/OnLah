@@ -5,6 +5,7 @@ namespace OnLah.Infrastructure.Persistence;
 
 // Postgres advisory lock keys, one per dataset, so a stop sync and a network sync can still run side by side.
 // A transaction-scoped lock is released on commit or rollback, so a crashed sync never leaves it held.
+// RunUnderSyncLockAsync is the scaffold every sync's writes go through.
 internal static class SyncLocks
 {
     internal const long BusStops = 0x4F4E4C41_00000001;
@@ -21,6 +22,8 @@ internal static class SyncLocks
         CancellationToken cancellationToken = default) =>
         context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
+            // A retry reruns this delegate on the same context, so drop what an earlier attempt left tracked.
+            context.ChangeTracker.Clear();
             await using var transaction = await context.Database.BeginTransactionAsync(ct);
             if (!await context.Database.TryAcquireForTransactionAsync(lockKey, ct))
                 return false;
