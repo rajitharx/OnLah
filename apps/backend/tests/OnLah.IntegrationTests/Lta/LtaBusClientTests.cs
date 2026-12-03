@@ -243,6 +243,31 @@ public sealed class LtaBusClientTests
         Assert.Contains($"'{new string('A', 20)}'", warning.Message);
     }
 
+    [Fact]
+    public async Task GetArrivalsAndGetLiveArrivals_SameBuses_AgreeOnLoadTypeFeatureMonitoringAndDestination()
+    {
+        const string body = """
+            {"BusStopCode":"83139","Services":[{"ServiceNo":"15","Operator":"GAS",
+            "NextBus":{"EstimatedArrival":"2026-10-17T10:05:00+08:00","Monitored":1,"Load":"SDA","Feature":"WAB","Type":"DD","DestinationCode":"11111"},
+            "NextBus2":{"EstimatedArrival":"2026-10-17T10:09:00+08:00","Monitored":0,"Load":"LSD","Feature":"","Type":"BD","DestinationCode":""},
+            "NextBus3":{"EstimatedArrival":"","Monitored":0,"Load":"","Feature":"","Type":""}}]}
+            """;
+        var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)));
+
+        var arrivals = (await client.GetArrivalsAsync("83139")).Value![0];
+        var live = (await client.GetLiveArrivalsAsync("83139")).Value![0];
+
+        var fromArrivals = new[] { arrivals.NextBus!, arrivals.NextBus2! }
+            .Select(t => (t.EstimatedArrival, t.Load, t.IsWheelchairAccessible, t.Type, t.IsMonitored, t.DestinationCode));
+        var fromLive = live.Buses
+            .Select(b => (b.EstimatedArrival, b.Load, b.IsWheelchairAccessible, b.Type, b.IsMonitored, b.DestinationCode));
+        Assert.Equal(2, live.Buses.Count);
+        Assert.Equal(fromArrivals, fromLive);
+        Assert.Equal(CrowdLevel.StandingAvailable, live.Buses[0].Load);
+        Assert.True(live.Buses[0].IsWheelchairAccessible);
+        Assert.Null(live.Buses[1].DestinationCode);
+    }
+
     private static LtaBusClient CreateClient(FakeHttpMessageHandler handler, ILogger<LtaBusClient>? logger = null)
     {
         var options = Options.Create(new LtaOptions

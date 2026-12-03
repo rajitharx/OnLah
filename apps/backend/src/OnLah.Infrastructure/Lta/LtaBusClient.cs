@@ -19,11 +19,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
     {
         _httpClient = httpClient;
         _logger = logger;
-
-        var opt = options.Value;
-        _httpClient.BaseAddress = new Uri(opt.BaseUrl);
-        _httpClient.Timeout = TimeSpan.FromSeconds(opt.TimeoutSeconds);
-        _httpClient.DefaultRequestHeaders.Add("AccountKey", opt.AccountKey);
+        _httpClient.ConfigureForLta(options.Value);
     }
 
     public async Task<Result<IReadOnlyList<BusArrival>>> GetArrivalsAsync(
@@ -94,20 +90,45 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         MapTiming(s.NextBus3)
     );
 
-    private ArrivalTiming? MapTiming(LtaArrivalTiming? t)
+    private ArrivalTiming? MapTiming(LtaArrivalTiming? timing)
     {
-        if (t is null || !TryParseArrival(t.EstimatedArrival, out var estimatedArrival))
+        var bus = ParseBus(timing);
+        if (bus is null)
             return null;
 
         return new ArrivalTiming(
-            estimatedArrival,
-            MapLoad(t.Load),
-            t.Feature == "WAB",
-            MapType(t.Type),
-            t.Monitored == 1,
+            bus.EstimatedArrival,
+            bus.Load,
+            bus.IsWheelchairAccessible,
+            bus.Type,
+            bus.IsMonitored,
             IsLastBus: false,
-            DestinationCode: string.IsNullOrEmpty(t.DestinationCode) ? null : t.DestinationCode
-        );
+            DestinationCode: bus.DestinationCode);
+    }
+
+    /// <summary>The fields both bus arrivals and live arrivals read from one LTA bus slot.</summary>
+    private sealed record ParsedBus(
+        LtaArrivalTiming Raw,
+        DateTimeOffset EstimatedArrival,
+        CrowdLevel Load,
+        bool IsWheelchairAccessible,
+        BusType Type,
+        bool IsMonitored,
+        string? DestinationCode);
+
+    private ParsedBus? ParseBus(LtaArrivalTiming? timing)
+    {
+        if (timing is null || !TryParseArrival(timing.EstimatedArrival, out var estimatedArrival))
+            return null;
+
+        return new ParsedBus(
+            timing,
+            estimatedArrival,
+            MapLoad(timing.Load),
+            timing.Feature == "WAB",
+            MapType(timing.Type),
+            timing.Monitored == 1,
+            string.IsNullOrEmpty(timing.DestinationCode) ? null : timing.DestinationCode);
     }
 
     // LTA sends an empty string for a bus slot it has no estimate for.
@@ -118,34 +139,20 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
     // Warning about it means a new LTA code shows up in the logs instead of passing as the best case.
     private CrowdLevel MapLoad(string? load)
     {
-        switch (load)
-        {
-            case "SEA":
-                return CrowdLevel.SeatsAvailable;
-            case "SDA":
-                return CrowdLevel.StandingAvailable;
-            case "LSD":
-                return CrowdLevel.LimitedStanding;
-            default:
-                LogUnknownCode("Load", Printable(load), nameof(CrowdLevel.SeatsAvailable));
-                return CrowdLevel.SeatsAvailable;
-        }
+        if (LtaCodes.TryParseLoad(load, out var level))
+            return level;
+
+        LogUnknownCode("Load", Printable(load), nameof(CrowdLevel.SeatsAvailable));
+        return CrowdLevel.SeatsAvailable;
     }
 
     private BusType MapType(string? type)
     {
-        switch (type)
-        {
-            case "SD":
-                return BusType.SingleDeck;
-            case "DD":
-                return BusType.DoubleDeck;
-            case "BD":
-                return BusType.Bendy;
-            default:
-                LogUnknownCode("Type", Printable(type), nameof(BusType.SingleDeck));
-                return BusType.SingleDeck;
-        }
+        if (LtaCodes.TryParseType(type, out var busType))
+            return busType;
+
+        LogUnknownCode("Type", Printable(type), nameof(BusType.SingleDeck));
+        return BusType.SingleDeck;
     }
 
     // The code comes from LTA, so keep only characters a real code uses and cut it short before it reaches a log line.

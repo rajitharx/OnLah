@@ -26,19 +26,19 @@ internal sealed partial class LtaBusClient
 
     private LiveBus? MapLiveBus(LtaArrivalTiming? timing)
     {
-        if (timing is null || !TryParseArrival(timing.EstimatedArrival, out var estimatedArrival))
+        var bus = ParseBus(timing);
+        if (bus is null)
             return null;
 
-        var monitored = timing.Monitored == 1;
         return new LiveBus(
-            estimatedArrival,
-            monitored,
-            monitored ? ParseLocation(timing.Latitude, timing.Longitude) : null,
-            string.IsNullOrEmpty(timing.DestinationCode) ? null : timing.DestinationCode,
-            int.TryParse(timing.VisitNumber, CultureInfo.InvariantCulture, out var visit) ? visit : null,
-            MapLoad(timing.Load),
-            timing.Feature == "WAB",
-            MapType(timing.Type));
+            bus.EstimatedArrival,
+            bus.IsMonitored,
+            bus.IsMonitored ? ParseLocation(bus.Raw.Latitude, bus.Raw.Longitude) : null,
+            bus.DestinationCode,
+            int.TryParse(bus.Raw.VisitNumber, CultureInfo.InvariantCulture, out var visit) ? visit : null,
+            bus.Load,
+            bus.IsWheelchairAccessible,
+            bus.Type);
     }
 
     // LTA sends "0.0" for a bus it cannot place, so a fix outside Singapore is treated as no fix.

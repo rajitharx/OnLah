@@ -18,10 +18,7 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
     {
         _httpClient = httpClient;
         _logger = logger;
-        var opt = options.Value;
-        _httpClient.BaseAddress = new Uri(opt.BaseUrl);
-        _httpClient.Timeout = TimeSpan.FromSeconds(opt.TimeoutSeconds);
-        _httpClient.DefaultRequestHeaders.Add("AccountKey", opt.AccountKey);
+        _httpClient.ConfigureForLta(options.Value);
     }
 
     public async Task<Result<TrainAlertsResult>> GetAlertsAsync(CancellationToken cancellationToken = default)
