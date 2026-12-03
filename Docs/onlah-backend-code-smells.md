@@ -12,7 +12,7 @@ from `main` at `617846a` and will drift.
 | Group | Scope | Day | PRs |
 |---|---|---|---|
 | A | Likely bugs and production risks (1-22) | Wed 2026-12-02 | Done: #93 to #99 |
-| B | Duplication (23-39) | Thu 2026-12-03 | Same rule |
+| B | Duplication (23-39, plus #22 moved from A) | Thu 2026-12-03 | Done: #101 to #108 (and #104, which restored the group A table) |
 | C | Layering and design (40-59) | Fri 2026-12-04 | Same rule |
 | D | Magic values and minor issues (60-72) | Sat 2026-12-05 | Same rule |
 
@@ -27,6 +27,12 @@ Group A is finished (PRs #93 to #99). Of its 22 items, 12 are fixed (#1, #2, #3,
 #21), 1 was checked and needed no change (#5), 3 got a warning because a real fix would change the API or startup
 behaviour (#6, #7, #11), 4 need a decision or facts first (#9, #13, #14, #16), 1 is a won't-fix (#20), and 1 moved to
 group B (#22).
+
+Group B is finished (PRs #101 to #103 and #105 to #108; #104 restored the group A table that an earlier docs change
+had deleted). Of its 18 items (#22 moved from A, plus #23 to #39), 16 are fixed (#22 to #34, #36, #37, #38) and 2 were
+left as they are on purpose (#35, #39). Review findings that held up were fixed in the same PRs. The ones worth knowing:
+a failed or faulted cache entry is now dropped by the fetch itself, so it is not kept when every caller cancels (#105),
+and a sync retry clears the change tracker first (#106).
 
 ### Observations from the group A reviews
 
@@ -85,11 +91,15 @@ group B (#22).
 | 36 | Case-insensitive fallback duplicated | `GetBusServiceDetailsService.cs:21-27`, `RouteTrackerService.cs:54-62` | fixed in #107 |
 | 37 | Stop lookup by code repeated | `GetBusServiceDetailsService.LookupStopsAsync`, `RouteTrackerService.LoadStopsAsync`, `GetBusArrivalsService.LoadRoutesAsync` | fixed in #107 |
 | 38 | Failure classification split between `IsExpectedFailure` and `LogFailure`; the default branch mislabels exceptions | `LtaTrainAlertClient.cs:56-77` | fixed in #108 |
-| 39 | `Create` factories only repeat `required` initializers | `BusRoute.cs:20-47`, `BusService.cs:18-43`, `BusStop.cs:13-26` | open |
+| 39 | `Create` factories only repeat `required` initializers | `BusRoute.cs:20-47`, `BusService.cs:18-43`, `BusStop.cs:13-26` | not changed on purpose, see the note below the table |
 
 **Note on #35.** The two sync services differ in what they read (one dataset against two), in their size checks and in
 their log messages. A shared base would need generics and a hook for each difference, and would read worse than the few
 lines it saves. The part that really was identical, the transaction and lock, is shared in #106.
+
+**Note on #39.** The factories give the sync code and 19 test files a positional way to build these entities, and
+`BusStop` keeps a private constructor on purpose. Removing them means rewriting every call site into an object
+initializer for no change in behaviour, so they stay.
 
 ## C. Layering and design
 
