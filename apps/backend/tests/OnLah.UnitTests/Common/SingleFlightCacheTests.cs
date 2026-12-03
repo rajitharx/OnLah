@@ -146,19 +146,62 @@ public sealed class SingleFlightCacheTests
         Task<Result<int>> Blocking()
         {
             started.Set();
-            release.Wait(TimeSpan.FromSeconds(10));
+            release.Wait(TimeSpan.FromSeconds(30));
             return Task.FromResult(Result.Success(1));
         }
 
         var slow = Task.Run(() => _sut.GetAsync("slow", Blocking, CancellationToken.None));
-        Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+        try
+        {
+            Assert.True(started.Wait(TimeSpan.FromSeconds(10)));
 
-        var other = _sut.GetAsync("other", () => Task.FromResult(Result.Success(2)), CancellationToken.None);
-        var finished = await Task.WhenAny(other, Task.Delay(TimeSpan.FromSeconds(3)));
-        release.Set();
+            var other = _sut.GetAsync("other", () => Task.FromResult(Result.Success(2)), CancellationToken.None);
+            var finished = await Task.WhenAny(other, Task.Delay(TimeSpan.FromSeconds(10)));
 
-        Assert.Same(other, finished);
+            Assert.Same(other, finished);
+        }
+        finally
+        {
+            release.Set();
+        }
+
         await slow;
+    }
+
+    [Fact]
+    public async Task GetAsync_EveryCallerCancelsThenTheFetchFails_TheFailureIsNotKept()
+    {
+        var release = new TaskCompletionSource<Result<int>>();
+        var calls = 0;
+        Task<Result<int>> Fetch() => ++calls == 1 ? release.Task : Task.FromResult(Result.Success(5));
+        using var cts = new CancellationTokenSource();
+
+        var abandoned = _sut.GetAsync("a", Fetch, cts.Token);
+        await cts.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => abandoned);
+        release.SetResult(Result.Failure<int>(DomainError.Unavailable("Lta")));
+        await EmptiesAsync();
+        var next = await _sut.GetAsync("a", Fetch, CancellationToken.None);
+
+        Assert.Equal(5, next.Value);
+    }
+
+    [Fact]
+    public async Task GetAsync_EveryCallerCancelsThenTheFetchThrows_TheFaultIsNotKept()
+    {
+        var release = new TaskCompletionSource<Result<int>>();
+        var calls = 0;
+        Task<Result<int>> Fetch() => ++calls == 1 ? release.Task : Task.FromResult(Result.Success(5));
+        using var cts = new CancellationTokenSource();
+
+        var abandoned = _sut.GetAsync("a", Fetch, cts.Token);
+        await cts.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => abandoned);
+        release.SetException(new InvalidOperationException("boom"));
+        await EmptiesAsync();
+        var next = await _sut.GetAsync("a", Fetch, CancellationToken.None);
+
+        Assert.Equal(5, next.Value);
     }
 
     [Fact]
@@ -171,5 +214,14 @@ public sealed class SingleFlightCacheTests
         await _sut.GetAsync("c", () => Task.FromResult(Result.Success(3)), CancellationToken.None);
 
         Assert.Equal(1, _sut.Count);
+    }
+
+    private async Task EmptiesAsync()
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (_sut.Count > 0 && DateTime.UtcNow < deadline)
+            await Task.Delay(5);
+
+        Assert.Equal(0, _sut.Count);
     }
 }

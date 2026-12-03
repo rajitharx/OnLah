@@ -7,7 +7,8 @@ namespace OnLah.Application.Common;
 /// Keeps each successful result for a time to live and lets concurrent callers for one key share a single fetch.
 /// A failed result or a thrown fault is dropped so the next call retries, and a caller that cancels stops waiting
 /// without cancelling the fetch the others are waiting on. The fetch runs outside the lock, so a slow start cannot
-/// hold up calls for other keys.
+/// hold up calls for other keys. Expired entries are pruned on a miss at most once per lifetime, so a dead entry can
+/// linger for up to about twice the time to live.
 /// </summary>
 internal sealed class SingleFlightCache<TKey, TValue>(IClock clock, TimeSpan timeToLive)
     where TKey : notnull
@@ -16,6 +17,7 @@ internal sealed class SingleFlightCache<TKey, TValue>(IClock clock, TimeSpan tim
     private readonly Dictionary<TKey, Entry> _entries = [];
     private DateTimeOffset _nextPrune;
 
+    /// <summary>The number of stored entries, read by the tests to see pruning and eviction.</summary>
     internal int Count
     {
         get
@@ -32,23 +34,9 @@ internal sealed class SingleFlightCache<TKey, TValue>(IClock clock, TimeSpan tim
     {
         var (entry, startsFetch) = GetOrAdd(key);
         if (startsFetch)
-            _ = RunFetchAsync(entry, fetch);
+            _ = RunFetchAsync(key, entry, fetch);
 
-        Result<TValue> result;
-        try
-        {
-            result = await entry.Completion.Task.WaitAsync(cancellationToken);
-        }
-        catch when (entry.Completion.Task.IsFaulted || entry.Completion.Task.IsCanceled)
-        {
-            Evict(key, entry);
-            throw;
-        }
-
-        if (result.IsFailure)
-            Evict(key, entry);
-
-        return result;
+        return await entry.Completion.Task.WaitAsync(cancellationToken);
     }
 
     private (Entry Entry, bool StartsFetch) GetOrAdd(TKey key)
@@ -79,15 +67,22 @@ internal sealed class SingleFlightCache<TKey, TValue>(IClock clock, TimeSpan tim
         _nextPrune = now + timeToLive;
     }
 
-    private static async Task RunFetchAsync(Entry entry, Func<Task<Result<TValue>>> fetch)
+    // The fetch's owner drops a failed result or a fault, not the callers waiting on it: every one of them may have
+    // cancelled, and the next call must still retry.
+    private async Task RunFetchAsync(TKey key, Entry entry, Func<Task<Result<TValue>>> fetch)
     {
         try
         {
-            entry.Completion.SetResult(await fetch());
+            var result = await fetch();
+            if (result.IsFailure)
+                Evict(key, entry);
+            entry.Completion.SetResult(result);
         }
         catch (Exception ex)
         {
+            Evict(key, entry);
             entry.Completion.SetException(ex);
+            _ = entry.Completion.Task.Exception;
         }
     }
 
