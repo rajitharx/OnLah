@@ -33,9 +33,9 @@ internal sealed partial class LtaBusClient
         return new LiveBus(
             bus.EstimatedArrival,
             bus.IsMonitored,
-            bus.IsMonitored ? ParseLocation(timing!.Latitude, timing.Longitude) : null,
+            bus.IsMonitored ? ParseLocation(bus.Raw.Latitude, bus.Raw.Longitude) : null,
             bus.DestinationCode,
-            int.TryParse(timing!.VisitNumber, CultureInfo.InvariantCulture, out var visit) ? visit : null,
+            int.TryParse(bus.Raw.VisitNumber, CultureInfo.InvariantCulture, out var visit) ? visit : null,
             bus.Load,
             bus.IsWheelchairAccessible,
             bus.Type);

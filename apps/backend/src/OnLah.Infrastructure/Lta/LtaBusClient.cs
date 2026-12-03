@@ -108,6 +108,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
 
     /// <summary>The fields both bus arrivals and live arrivals read from one LTA bus slot.</summary>
     private sealed record ParsedBus(
+        LtaArrivalTiming Raw,
         DateTimeOffset EstimatedArrival,
         CrowdLevel Load,
         bool IsWheelchairAccessible,
@@ -121,6 +122,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
             return null;
 
         return new ParsedBus(
+            timing,
             estimatedArrival,
             MapLoad(timing.Load),
             timing.Feature == "WAB",

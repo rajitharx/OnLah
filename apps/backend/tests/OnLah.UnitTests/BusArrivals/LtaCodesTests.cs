@@ -64,4 +64,16 @@ public sealed class LtaCodesTests
         Assert.True(LtaCodes.TryParseType(LtaCodes.TypeCode(type), out var parsed));
         Assert.Equal(type, parsed);
     }
+
+    [Fact]
+    public void LoadCode_ValueOutsideTheEnum_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => LtaCodes.LoadCode((CrowdLevel)99));
+    }
+
+    [Fact]
+    public void TypeCode_ValueOutsideTheEnum_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => LtaCodes.TypeCode((BusType)99));
+    }
 }

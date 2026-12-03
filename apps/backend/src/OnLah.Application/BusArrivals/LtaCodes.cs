@@ -32,15 +32,17 @@ public static class LtaCodes
 
     public static string LoadCode(CrowdLevel load) => load switch
     {
+        CrowdLevel.SeatsAvailable => "SEA",
         CrowdLevel.StandingAvailable => "SDA",
         CrowdLevel.LimitedStanding => "LSD",
-        _ => "SEA",
+        _ => throw new ArgumentOutOfRangeException(nameof(load), load, "No LTA code for this crowd level."),
     };
 
     public static string TypeCode(BusType type) => type switch
     {
+        BusType.SingleDeck => "SD",
         BusType.DoubleDeck => "DD",
         BusType.Bendy => "BD",
-        _ => "SD",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "No LTA code for this bus type."),
     };
 }
