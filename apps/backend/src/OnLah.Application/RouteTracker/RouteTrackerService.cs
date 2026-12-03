@@ -1,4 +1,5 @@
 using OnLah.Application.BusArrivals;
+using OnLah.Application.Common;
 using OnLah.Application.Common.Interfaces;
 using OnLah.Domain.BusNetwork;
 using OnLah.Domain.BusStops;
@@ -49,15 +50,10 @@ public sealed class RouteTrackerService(
             : entries.SelectMany(a => a.Buses).Where(b => b.DestinationCode == destinationCode).ToList();
     }
 
-    // LTA publishes some service numbers in lowercase ("10e") and most in uppercase, so try the number as given first.
     private async Task<ServiceRoute> LoadRouteAsync(string serviceNo, CancellationToken cancellationToken)
     {
-        var route = ServiceRoute.From(await network.GetRoutesAsync(serviceNo, cancellationToken));
-        var uppercase = serviceNo.ToUpperInvariant();
-        if (!route.IsEmpty || uppercase == serviceNo)
-            return route;
-
-        return ServiceRoute.From(await network.GetRoutesAsync(uppercase, cancellationToken));
+        var (rows, _) = await ServiceNumberLookup.LoadAsync(serviceNo, number => network.GetRoutesAsync(number, cancellationToken));
+        return ServiceRoute.From(rows);
     }
 
     private async Task<RouteTrackerDto> BuildAsync(
@@ -82,8 +78,7 @@ public sealed class RouteTrackerService(
 
     private async Task<List<RouteStop>> LoadStopsAsync(IReadOnlyList<BusRoute> rows, CancellationToken cancellationToken)
     {
-        var found = await stops.GetByCodesAsync(rows.Select(r => r.BusStopCode).Distinct().ToList(), cancellationToken);
-        var byCode = found.ToDictionary(s => s.BusStopCode);
+        var byCode = await stops.ByCodeAsync(rows.Select(r => r.BusStopCode), cancellationToken);
 
         return rows.Select(r => byCode.TryGetValue(r.BusStopCode, out var stop) ? ToRouteStop(r, stop) : ToRouteStop(r)).ToList();
     }

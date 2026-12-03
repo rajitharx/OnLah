@@ -18,16 +18,12 @@ public sealed class GetBusServiceDetailsService
 
     public async Task<Result<BusServiceDetailsDto>> GetAsync(string serviceNo, CancellationToken cancellationToken = default)
     {
-        var services = await _network.GetServicesAsync(serviceNo, cancellationToken);
-        var uppercase = serviceNo.ToUpperInvariant();
-        if (services.Count == 0 && uppercase != serviceNo)
-        {
-            services = await _network.GetServicesAsync(uppercase, cancellationToken);
-            serviceNo = uppercase;
-        }
-
+        var (services, resolvedServiceNo) = await ServiceNumberLookup.LoadAsync(
+            serviceNo, number => _network.GetServicesAsync(number, cancellationToken));
         if (services.Count == 0)
             return DomainError.NotFound("BusService");
+
+        serviceNo = resolvedServiceNo;
 
         var routes = await _network.GetRoutesAsync(serviceNo, cancellationToken);
         var stopLookup = await LookupStopsAsync(services, routes, cancellationToken);
@@ -48,12 +44,9 @@ public sealed class GetBusServiceDetailsService
     {
         var codes = services
             .SelectMany(s => new[] { s.OriginCode, s.DestinationCode })
-            .Concat(routes.Select(r => r.BusStopCode))
-            .Distinct()
-            .ToList();
+            .Concat(routes.Select(r => r.BusStopCode));
 
-        var found = await _stops.GetByCodesAsync(codes, cancellationToken);
-        return found.ToDictionary(s => s.BusStopCode);
+        return await _stops.ByCodeAsync(codes, cancellationToken);
     }
 
     private static BusServiceDirectionDto BuildDirection(
