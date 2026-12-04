@@ -53,16 +53,14 @@ internal static class BusStopEndpoints
         return TypedResults.Ok(result.Value!);
     }
 
-    private static Task<Results<Ok<BusStopSyncResponse>, ProblemHttpResult>> TriggerSyncAsync(
+    private static Task<Results<Ok<BusStopSyncResult>, ProblemHttpResult>> TriggerSyncAsync(
         BusStopSyncService syncService,
         ILogger<BusStopSyncService> logger,
         CancellationToken cancellationToken) =>
-        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), count => new BusStopSyncResponse(count), logger, "Bus stop sync");
+        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), result => result, logger, "Bus stop sync");
 }
 
 internal sealed record GetNearbyStopsRequest(double Lat, double Lng, double RadiusMeters);
-
-internal sealed record BusStopSyncResponse(int StopsSynced);
 
 internal sealed record SearchBusStopsRequest(string Query);
 
