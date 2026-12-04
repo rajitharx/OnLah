@@ -39,8 +39,8 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
     public async Task SyncBusStops_CorrectAdminKey_SyncsStopsAndReturnsCount()
     {
         factory.LtaBusStopClient.GetAllStopsAsync(Arg.Any<CancellationToken>()).Returns(StreamOf(
-            new LtaBusStop("83139", "Sengkang Av 2", "Blk 123", 1.39, 103.89),
-            new LtaBusStop("01012", "Victoria St", "Hotel Grand", 1.29, 103.85)));
+            BusStop.Create("83139", "Sengkang Av 2", "Blk 123", 1.39, 103.89),
+            BusStop.Create("01012", "Victoria St", "Hotel Grand", 1.29, 103.85)));
 
         using var request = new HttpRequestMessage(HttpMethod.Post, SyncPath);
         request.Headers.Add("X-Admin-Key", ApiFactory.AdminKey);
@@ -80,7 +80,7 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
         return _client.SendAsync(request);
     }
 
-    private static async IAsyncEnumerable<LtaBusStop> Throwing(Exception exception)
+    private static async IAsyncEnumerable<BusStop> Throwing(Exception exception)
     {
         await Task.CompletedTask;
         throw exception;
@@ -106,8 +106,8 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
     public async Task SyncBusStops_AnotherSyncIsWriting_Returns409()
     {
         factory.LtaBusStopClient.GetAllStopsAsync(Arg.Any<CancellationToken>()).Returns(StreamOf(
-            new LtaBusStop("83139", "Sengkang Av 2", "Blk 123", 1.39, 103.89),
-            new LtaBusStop("01012", "Victoria St", "Hotel Grand", 1.29, 103.85)));
+            BusStop.Create("83139", "Sengkang Av 2", "Blk 123", 1.39, 103.89),
+            BusStop.Create("01012", "Victoria St", "Hotel Grand", 1.29, 103.85)));
         await using var heldLock = await SyncLockHolder.HoldAsync(factory, SyncLocks.BusStops);
 
         var response = await _client.SendAsync(AdminSyncRequest());
@@ -135,7 +135,7 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
 
     private sealed record SyncBody(int StopsSynced);
 
-    private static async IAsyncEnumerable<LtaBusStop> StreamOf(params LtaBusStop[] stops)
+    private static async IAsyncEnumerable<BusStop> StreamOf(params BusStop[] stops)
     {
         foreach (var stop in stops)
             yield return stop;

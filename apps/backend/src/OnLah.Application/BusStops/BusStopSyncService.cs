@@ -29,9 +29,7 @@ public sealed partial class BusStopSyncService
     public async Task<Result<BusStopSyncResult>> SyncAsync(CancellationToken cancellationToken = default)
     {
         LogSyncStarted();
-        var stops = await _ltaClient.GetAllStopsAsync(cancellationToken)
-            .Select(item => BusStop.Create(item.BusStopCode, item.RoadName, item.Description, item.Latitude, item.Longitude))
-            .ToListAsync(cancellationToken);
+        var stops = await _ltaClient.GetAllStopsAsync(cancellationToken).ToListAsync(cancellationToken);
 
         var size = new ReplacementSize(stops.Count, await _repository.CountAsync(cancellationToken));
         if (!size.IsPlausible)

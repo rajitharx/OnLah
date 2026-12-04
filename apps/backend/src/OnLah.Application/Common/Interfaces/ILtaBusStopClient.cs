@@ -1,14 +1,8 @@
-namespace OnLah.Application.Common.Interfaces;
+using OnLah.Domain.BusStops;
 
-public sealed record LtaBusStop(
-    string BusStopCode,
-    string RoadName,
-    string Description,
-    double Latitude,
-    double Longitude
-);
+namespace OnLah.Application.Common.Interfaces;
 
 public interface ILtaBusStopClient
 {
-    IAsyncEnumerable<LtaBusStop> GetAllStopsAsync(CancellationToken cancellationToken = default);
+    IAsyncEnumerable<BusStop> GetAllStopsAsync(CancellationToken cancellationToken = default);
 }
