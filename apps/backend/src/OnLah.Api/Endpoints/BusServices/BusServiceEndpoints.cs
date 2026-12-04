@@ -35,7 +35,7 @@ internal static class BusServiceEndpoints
         BusNetworkSyncService syncService,
         ILogger<BusNetworkSyncService> logger,
         CancellationToken cancellationToken) =>
-        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), result => result, logger, "Bus network sync");
+        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), logger, "Bus network sync");
 }
 
 internal sealed record GetBusServiceRequest(string ServiceNo);

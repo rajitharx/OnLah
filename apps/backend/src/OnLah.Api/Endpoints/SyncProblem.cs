@@ -8,19 +8,18 @@ internal static partial class SyncProblem
     private const string UnavailableDetail = "LTA sent an empty or truncated dataset. Stored data was kept.";
 
     /// <summary>
-    /// Runs an admin sync and turns every way it can end into a response: the mapped result, the problem for a failed
+    /// Runs an admin sync and turns every way it can end into a response: the result, the problem for a failed
     /// result, or a 502 for an unexpected exception (logged here, never shown). Cancellation passes through.
     /// </summary>
-    internal static async Task<Results<Ok<TResponse>, ProblemHttpResult>> RunAsync<T, TResponse>(
+    internal static async Task<Results<Ok<T>, ProblemHttpResult>> RunAsync<T>(
         Func<Task<Result<T>>> sync,
-        Func<T, TResponse> toResponse,
         ILogger logger,
         string syncName)
     {
         try
         {
             var result = await sync();
-            return result.IsSuccess ? TypedResults.Ok(toResponse(result.Value!)) : From(result.Error);
+            return result.IsSuccess ? TypedResults.Ok(result.Value!) : From(result.Error);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
