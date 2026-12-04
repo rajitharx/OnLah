@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
 namespace OnLah.Api.Extensions;
@@ -55,18 +54,4 @@ internal sealed partial class ClientIpDiagnostics(ILogger<ClientIpDiagnostics> l
                   "X-Forwarded-For '{XForwardedFor}', CF-Connecting-IP '{CfConnectingIp}', True-Client-IP '{TrueClientIp}'")]
     private partial void LogClientIp(int sequence, int limit, string? peerIp, string? clientIp,
         string xForwardedFor, string cfConnectingIp, string trueClientIp);
-}
-
-internal static class ClientIpDiagnosticsExtensions
-{
-    // Runs before UseForwardedHeaders so it sees the raw headers and the proxy's own address.
-    internal static WebApplication UseClientIpDiagnostics(this WebApplication app)
-    {
-        if (!app.Services.GetRequiredService<IOptions<RateLimitingOptions>>().Value.LogClientIp)
-            return app;
-
-        var diagnostics = new ClientIpDiagnostics(app.Services.GetRequiredService<ILogger<ClientIpDiagnostics>>());
-        app.Use(diagnostics.InvokeAsync);
-        return app;
-    }
 }

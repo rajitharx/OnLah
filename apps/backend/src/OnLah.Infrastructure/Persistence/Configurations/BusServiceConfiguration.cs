@@ -22,23 +22,3 @@ internal sealed class BusServiceConfiguration : IEntityTypeConfiguration<BusServ
         builder.Property(s => s.LoopDesc).HasMaxLength(200);
     }
 }
-
-internal sealed class BusRouteConfiguration : IEntityTypeConfiguration<BusRoute>
-{
-    public void Configure(EntityTypeBuilder<BusRoute> builder)
-    {
-        builder.ToTable("BusRoutes");
-        builder.HasKey(r => new { r.ServiceNo, r.Direction, r.StopSequence });
-        builder.Property(r => r.ServiceNo).HasMaxLength(10).IsRequired();
-        builder.Property(r => r.Operator).HasMaxLength(10).IsRequired();
-        builder.Property(r => r.BusStopCode).HasMaxLength(5).IsRequired();
-        builder.Property(r => r.WdFirst).HasMaxLength(4).IsRequired();
-        builder.Property(r => r.WdLast).HasMaxLength(4).IsRequired();
-        builder.Property(r => r.SatFirst).HasMaxLength(4).IsRequired();
-        builder.Property(r => r.SatLast).HasMaxLength(4).IsRequired();
-        builder.Property(r => r.SunFirst).HasMaxLength(4).IsRequired();
-        builder.Property(r => r.SunLast).HasMaxLength(4).IsRequired();
-        builder.HasIndex(r => r.ServiceNo);
-        builder.HasIndex(r => r.BusStopCode);
-    }
-}
