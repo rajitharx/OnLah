@@ -5,7 +5,8 @@ namespace OnLah.Application.BusStops;
 
 /// <summary>
 /// Splits typed search text into words. LTA abbreviates most place and road words ("Bt" for "Bukit") but spells a few
-/// out, so each word carries the other spelling that should also match.
+/// out, so each word carries the other spelling that should also match. <see cref="StopSearchTerm"/> checks that every
+/// word is lowercase letters and digits only, because the repository puts it into a regular expression unescaped.
 /// </summary>
 internal static partial class StopSearchParser
 {
