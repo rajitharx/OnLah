@@ -28,7 +28,7 @@ public sealed class BusStopSyncServiceTests
         var result = await _sut.SyncAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(2, result.Value);
+        Assert.Equal(new BusStopSyncResult(2), result.Value);
         await _repository.Received(1).ReplaceAllAsync(
             Arg.Is<IReadOnlyCollection<BusStop>>(stops => stops.Count == 2),
             Arg.Any<CancellationToken>());
@@ -79,7 +79,7 @@ public sealed class BusStopSyncServiceTests
         var result = await _sut.SyncAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(9, result.Value);
+        Assert.Equal(new BusStopSyncResult(9), result.Value);
     }
 
     [Fact]

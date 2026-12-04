@@ -6,6 +6,8 @@ using OnLah.Domain.Common;
 
 namespace OnLah.Application.BusStops;
 
+public sealed record BusStopSyncResult(int StopsSynced);
+
 public sealed partial class BusStopSyncService
 {
     private const string Resource = "BusStopSync";
@@ -24,7 +26,7 @@ public sealed partial class BusStopSyncService
         _logger = logger;
     }
 
-    public async Task<Result<int>> SyncAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<BusStopSyncResult>> SyncAsync(CancellationToken cancellationToken = default)
     {
         LogSyncStarted();
         var stops = await _ltaClient.GetAllStopsAsync(cancellationToken).ToListAsync(cancellationToken);
@@ -40,7 +42,7 @@ public sealed partial class BusStopSyncService
             return DomainError.Conflict(Resource, "A bus stop sync is already running.");
 
         LogSyncComplete(stops.Count);
-        return stops.Count;
+        return new BusStopSyncResult(stops.Count);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bus stop sync started")]

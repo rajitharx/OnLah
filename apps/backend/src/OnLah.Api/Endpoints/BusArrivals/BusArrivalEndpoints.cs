@@ -47,7 +47,6 @@ internal sealed class GetBusArrivalsValidator : AbstractValidator<GetBusArrivals
     {
         RuleFor(x => x.StopCode)
             .NotEmpty()
-            .Length(5)
             .MatchStopCodeFormat("StopCode");
     }
 }
