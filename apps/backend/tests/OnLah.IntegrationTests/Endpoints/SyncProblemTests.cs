@@ -40,14 +40,14 @@ public sealed class SyncProblemTests
     }
 
     [Fact]
-    public async Task RunAsync_SyncSucceeds_ReturnsOkWithTheMappedResponse()
+    public async Task RunAsync_SyncSucceeds_ReturnsOkWithTheResult()
     {
         var logger = new RecordingLogger<SyncProblemTests>();
 
-        var result = await SyncProblem.RunAsync(() => Task.FromResult(Result.Success(42)), count => $"{count} rows", logger, "Bus stop sync");
+        var result = await SyncProblem.RunAsync(() => Task.FromResult(Result.Success(42)), logger, "Bus stop sync");
 
-        var ok = Assert.IsType<Ok<string>>(result.Result);
-        Assert.Equal("42 rows", ok.Value);
+        var ok = Assert.IsType<Ok<int>>(result.Result);
+        Assert.Equal(42, ok.Value);
         Assert.Empty(logger.Entries);
     }
 
@@ -58,7 +58,7 @@ public sealed class SyncProblemTests
 
         var result = await SyncProblem.RunAsync(
             () => Task.FromResult(Result.Failure<int>(DomainError.Conflict("BusStopSync", "Already running."))),
-            count => count, logger, "Bus stop sync");
+            logger, "Bus stop sync");
 
         var problem = Assert.IsType<ProblemHttpResult>(result.Result);
         Assert.Equal(409, problem.StatusCode);
@@ -70,8 +70,8 @@ public sealed class SyncProblemTests
     {
         var logger = new RecordingLogger<SyncProblemTests>();
 
-        var result = await SyncProblem.RunAsync<int, int>(
-            () => throw new InvalidOperationException("secret connection detail"), count => count, logger, "Bus network sync");
+        var result = await SyncProblem.RunAsync<int>(
+            () => throw new InvalidOperationException("secret connection detail"), logger, "Bus network sync");
 
         var problem = Assert.IsType<ProblemHttpResult>(result.Result);
         Assert.Equal(502, problem.StatusCode);
@@ -86,7 +86,7 @@ public sealed class SyncProblemTests
     {
         var logger = new RecordingLogger<SyncProblemTests>();
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() => SyncProblem.RunAsync<int, int>(
-            () => throw new OperationCanceledException(), count => count, logger, "Bus stop sync"));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => SyncProblem.RunAsync<int>(
+            () => throw new OperationCanceledException(), logger, "Bus stop sync"));
     }
 }

@@ -57,7 +57,7 @@ internal static class BusStopEndpoints
         BusStopSyncService syncService,
         ILogger<BusStopSyncService> logger,
         CancellationToken cancellationToken) =>
-        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), result => result, logger, "Bus stop sync");
+        SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), logger, "Bus stop sync");
 }
 
 internal sealed record GetNearbyStopsRequest(double Lat, double Lng, double RadiusMeters);
