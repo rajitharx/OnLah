@@ -97,19 +97,19 @@ public sealed class BusStopSyncServiceTests
     private Task AssertNotReplaced() =>
         _repository.DidNotReceive().ReplaceAllAsync(Arg.Any<IReadOnlyCollection<BusStop>>(), Arg.Any<CancellationToken>());
 
-    private static LtaBusStop[] Stops(int count) =>
+    private static BusStop[] Stops(int count) =>
         Enumerable.Range(0, count)
-            .Select(i => new LtaBusStop($"{10000 + i}", "Victoria St", $"Stop {i}", 1.29, 103.85))
+            .Select(i => BusStop.Create($"{10000 + i}", "Victoria St", $"Stop {i}", 1.29, 103.85))
             .ToArray();
 
-    private static async IAsyncEnumerable<LtaBusStop> StreamOf(params LtaBusStop[] stops)
+    private static async IAsyncEnumerable<BusStop> StreamOf(params BusStop[] stops)
     {
         foreach (var stop in stops)
             yield return stop;
         await Task.CompletedTask;
     }
 
-    private static async IAsyncEnumerable<LtaBusStop> ThrowingStream()
+    private static async IAsyncEnumerable<BusStop> ThrowingStream()
     {
         await Task.Yield();
         throw new HttpRequestException("LTA unreachable");

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnLah.Application.Common.Interfaces;
+using OnLah.Domain.BusStops;
 
 namespace OnLah.Infrastructure.Lta;
 
@@ -18,11 +19,11 @@ internal sealed partial class LtaBusStopClient : ILtaBusStopClient
         _httpClient.ConfigureForLta(options.Value);
     }
 
-    public async IAsyncEnumerable<LtaBusStop> GetAllStopsAsync(
+    public async IAsyncEnumerable<BusStop> GetAllStopsAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await foreach (var item in LtaPaging.ReadAllAsync<LtaBusStopItem>(FetchPageAsync, cancellationToken))
-            yield return new LtaBusStop(item.BusStopCode, item.RoadName, item.Description, item.Latitude, item.Longitude);
+            yield return BusStop.Create(item.BusStopCode, item.RoadName, item.Description, item.Latitude, item.Longitude);
     }
 
     private async Task<IReadOnlyList<LtaBusStopItem>> FetchPageAsync(int skip, CancellationToken cancellationToken)

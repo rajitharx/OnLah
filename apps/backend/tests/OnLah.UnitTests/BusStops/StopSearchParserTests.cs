@@ -1,15 +1,16 @@
 using System.Globalization;
+using OnLah.Application.BusStops;
 using OnLah.Domain.BusStops;
 using Xunit;
 
 namespace OnLah.UnitTests.BusStops;
 
-public sealed class StopSearchQueryTests
+public sealed class StopSearchParserTests
 {
     [Fact]
     public void Parse_WordsAndPunctuation_SplitsIntoLowercaseWords()
     {
-        var query = StopSearchQuery.Parse("  Opp. Blk 1/Victoria-St ");
+        var query = StopSearchParser.Parse("  Opp. Blk 1/Victoria-St ");
 
         Assert.Equal(["opp", "blk", "1", "victoria", "st"], query.Terms.Select(t => t.Text));
     }
@@ -24,7 +25,7 @@ public sealed class StopSearchQueryTests
     [InlineData("Jalan", "jln")]
     public void Parse_LtaAbbreviation_MatchesInBothDirections(string typed, string alternate)
     {
-        var term = Assert.Single(StopSearchQuery.Parse(typed).Terms);
+        var term = Assert.Single(StopSearchParser.Parse(typed).Terms);
 
         Assert.Contains(alternate, term.Alternates);
     }
@@ -32,7 +33,7 @@ public sealed class StopSearchQueryTests
     [Fact]
     public void Parse_OrdinaryWord_HasNoAlternates()
     {
-        var term = Assert.Single(StopSearchQuery.Parse("Orchard").Terms);
+        var term = Assert.Single(StopSearchParser.Parse("Orchard").Terms);
 
         Assert.Empty(term.Alternates);
     }
@@ -42,7 +43,7 @@ public sealed class StopSearchQueryTests
     [InlineData("467B", false)]
     public void Parse_Word_KnowsWhetherItCouldBePartOfAStopCode(string typed, bool isDigits)
     {
-        var term = Assert.Single(StopSearchQuery.Parse(typed).Terms);
+        var term = Assert.Single(StopSearchParser.Parse(typed).Terms);
 
         Assert.Equal(isDigits, term.IsDigits);
     }
@@ -50,7 +51,7 @@ public sealed class StopSearchQueryTests
     [Fact]
     public void Parse_OnlyPunctuation_HasNoTerms()
     {
-        Assert.Empty(StopSearchQuery.Parse("--").Terms);
+        Assert.Empty(StopSearchParser.Parse("--").Terms);
     }
 
     [Theory]
@@ -81,7 +82,7 @@ public sealed class StopSearchQueryTests
     [InlineData("complex", "cplx")]
     public void Parse_EveryKnownSpellingPair_HasOnlyTheOtherSideAsAlternate(string full, string abbreviation)
     {
-        var terms = StopSearchQuery.Parse($"{full} {abbreviation}").Terms;
+        var terms = StopSearchParser.Parse($"{full} {abbreviation}").Terms;
 
         Assert.Collection(
             terms,
@@ -96,7 +97,7 @@ public sealed class StopSearchQueryTests
     [InlineData("blk1")]
     public void Parse_WordOnlyResemblingAKnownSpelling_HasNoAlternates(string typed)
     {
-        var term = Assert.Single(StopSearchQuery.Parse(typed).Terms);
+        var term = Assert.Single(StopSearchParser.Parse(typed).Terms);
 
         Assert.Equal(typed, term.Text);
         Assert.Empty(term.Alternates);
@@ -105,7 +106,7 @@ public sealed class StopSearchQueryTests
     [Fact]
     public void Parse_SeveralWords_GivesEachWordItsOwnAlternates()
     {
-        var query = StopSearchQuery.Parse("Jalan Orchard Rd");
+        var query = StopSearchParser.Parse("Jalan Orchard Rd");
 
         Assert.Equal([["jln"], [], ["road"]], query.Terms.Select(t => t.Alternates.ToArray()));
     }
@@ -117,7 +118,7 @@ public sealed class StopSearchQueryTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
         try
         {
-            var term = Assert.Single(StopSearchQuery.Parse("INTERCHANGE").Terms);
+            var term = Assert.Single(StopSearchParser.Parse("INTERCHANGE").Terms);
 
             Assert.Equal("interchange", term.Text);
             Assert.Equal(["int"], term.Alternates);
@@ -138,7 +139,7 @@ public sealed class StopSearchQueryTests
     [InlineData("blk\t1\r\nopp\0stn", new[] { "blk", "1", "opp", "stn" })]
     public void Parse_PatternAndControlCharacters_AreStrippedFromEveryTerm(string typed, string[] words)
     {
-        var query = StopSearchQuery.Parse(typed);
+        var query = StopSearchParser.Parse(typed);
 
         Assert.Equal(words, query.Terms.Select(t => t.Text));
     }
@@ -150,7 +151,7 @@ public sealed class StopSearchQueryTests
     [InlineData("１２abc", new[] { "abc" })]
     public void Parse_NonAsciiCharacters_ActAsWordSeparators(string typed, string[] words)
     {
-        var query = StopSearchQuery.Parse(typed);
+        var query = StopSearchParser.Parse(typed);
 
         Assert.Equal(words, query.Terms.Select(t => t.Text));
     }
@@ -165,7 +166,7 @@ public sealed class StopSearchQueryTests
     [InlineData("\U0001F68C")]
     public void Parse_NoAsciiLettersOrDigits_HasNoTerms(string typed)
     {
-        var query = StopSearchQuery.Parse(typed);
+        var query = StopSearchParser.Parse(typed);
 
         Assert.Empty(query.Terms);
     }
@@ -173,7 +174,7 @@ public sealed class StopSearchQueryTests
     [Fact]
     public void Parse_StopCodeWithLeadingZero_KeepsItAsTypedText()
     {
-        var term = Assert.Single(StopSearchQuery.Parse(" 01012 ").Terms);
+        var term = Assert.Single(StopSearchParser.Parse(" 01012 ").Terms);
 
         Assert.Equal("01012", term.Text);
         Assert.True(term.IsDigits);
@@ -183,7 +184,7 @@ public sealed class StopSearchQueryTests
     [Fact]
     public void Parse_MixedWords_DecidesIsDigitsForEachWord()
     {
-        var query = StopSearchQuery.Parse("Blk B467 0 01012");
+        var query = StopSearchParser.Parse("Blk B467 0 01012");
 
         Assert.Equal([false, false, true, true], query.Terms.Select(t => t.IsDigits));
     }
@@ -193,7 +194,7 @@ public sealed class StopSearchQueryTests
     {
         var words = Enumerable.Range(0, 10_000).Select(i => $"w{i}").ToList();
 
-        var query = StopSearchQuery.Parse(string.Join(' ', words));
+        var query = StopSearchParser.Parse(string.Join(' ', words));
 
         Assert.Equal(words, query.Terms.Select(t => t.Text));
     }
@@ -242,7 +243,7 @@ public sealed class StopSearchQueryTests
     [InlineData("\uFF11\uFF12 Bt", new[] { "bt" })]
     public void Parse_NonAsciiInput_KeepsOnlyLowercaseAsciiWordsAndNeverThrows(string text, string[] expected)
     {
-        var query = StopSearchQuery.Parse(text);
+        var query = StopSearchParser.Parse(text);
 
         Assert.Equal(expected, query.Terms.Select(t => t.Text));
     }
