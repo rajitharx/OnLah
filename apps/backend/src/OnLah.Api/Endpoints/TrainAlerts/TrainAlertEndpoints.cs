@@ -28,7 +28,7 @@ internal static class TrainAlertEndpoints
                     ? StatusCodes.Status502BadGateway
                     : StatusCodes.Status500InternalServerError);
 
-        return TypedResults.Ok(new TrainAlertsResponse(result.Value!, clock.UtcNow));
+        return TypedResults.Ok(new TrainAlertsResponse(result.Value, clock.UtcNow));
     }
 }
 

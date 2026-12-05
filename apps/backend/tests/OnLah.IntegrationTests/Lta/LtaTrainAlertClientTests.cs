@@ -32,7 +32,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TrainServiceStatus.Disrupted, result.Value!.Status);
+        Assert.Equal(TrainServiceStatus.Disrupted, result.Value.Status);
         var alert = Assert.Single(result.Value.Alerts);
         Assert.Equal("NSL", alert.Line);
         Assert.Equal("Both", alert.Direction);
@@ -48,7 +48,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         var expected = new DateTimeOffset(2026, 10, 17, 17, 10, 0, TimeSpan.FromHours(8));
-        Assert.Equal(expected, Assert.Single(result.Value!.Alerts).CreatedAt);
+        Assert.Equal(expected, Assert.Single(result.Value.Alerts).CreatedAt);
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         var expected = new DateTimeOffset(2026, 10, 17, 17, 10, 0, TimeSpan.FromHours(8));
-        Assert.Equal(expected, Assert.Single(result.Value!.Alerts).CreatedAt);
+        Assert.Equal(expected, Assert.Single(result.Value.Alerts).CreatedAt);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TrainServiceStatus.Normal, result.Value!.Status);
+        Assert.Equal(TrainServiceStatus.Normal, result.Value.Status);
         Assert.Empty(result.Value.Alerts);
     }
 
@@ -131,7 +131,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TrainServiceStatus.Disrupted, result.Value!.Status);
+        Assert.Equal(TrainServiceStatus.Disrupted, result.Value.Status);
         Assert.Empty(result.Value.Alerts);
     }
 
@@ -144,7 +144,7 @@ public sealed class LtaTrainAlertClientTests
         var result = await client.GetAlertsAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(Assert.Single(result.Value!.Alerts).Stations);
+        Assert.Empty(Assert.Single(result.Value.Alerts).Stations);
     }
 
     [Fact]

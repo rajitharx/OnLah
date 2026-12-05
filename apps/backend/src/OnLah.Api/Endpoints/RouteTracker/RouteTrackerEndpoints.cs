@@ -30,7 +30,7 @@ internal static class RouteTrackerEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(result.Value!);
+        return TypedResults.Ok(result.Value);
     }
 }
 

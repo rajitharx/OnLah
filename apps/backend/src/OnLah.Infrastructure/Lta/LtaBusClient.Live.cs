@@ -14,7 +14,7 @@ internal sealed partial class LtaBusClient
         if (fetched.IsFailure)
             return fetched.Error;
 
-        return fetched.Value!.Select(MapLive).ToList();
+        return fetched.Value.Select(MapLive).ToList();
     }
 
     private LiveServiceArrival MapLive(LtaService service) => new(
