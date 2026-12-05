@@ -30,4 +30,23 @@ public sealed class GlobalExceptionHandlerTests
         Assert.DoesNotContain("secret connection detail", body.RootElement.GetRawText());
         Assert.Contains(logger.Entries, e => e.Message.Contains("trace-1"));
     }
+
+    [Fact]
+    public async Task TryHandleAsync_ClientAcceptsOnlyHtml_StillWritesTheJsonProblem()
+    {
+        var services = new ServiceCollection().AddLogging().AddProblemDetails().BuildServiceProvider();
+        var handler = new GlobalExceptionHandler(
+            new RecordingLogger<GlobalExceptionHandler>(), services.GetRequiredService<IProblemDetailsService>());
+        var context = new DefaultHttpContext { RequestServices = services, TraceIdentifier = "trace-2" };
+        context.Request.Headers.Accept = "text/html";
+        context.Response.Body = new MemoryStream();
+
+        var handled = await handler.TryHandleAsync(context, new InvalidOperationException("boom"), default);
+
+        Assert.True(handled);
+        Assert.Equal(500, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("trace-2", body.RootElement.GetProperty("correlationId").GetString());
+    }
 }
