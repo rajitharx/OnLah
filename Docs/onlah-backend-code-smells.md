@@ -13,7 +13,7 @@ from `main` at `617846a` and will drift.
 |---|---|---|---|
 | A | Likely bugs and production risks (1-22) | Wed 2026-12-02 | Done: #93 to #99 |
 | B | Duplication (23-39, plus #22 moved from A) | Thu 2026-12-03 | Done: #101 to #108 (and #104, which restored the group A table) |
-| C | Layering and design (40-59) | Fri 2026-12-04 (first half), Sat 2026-12-05 (rest) | First half: #110 to #113 |
+| C | Layering and design (40-59) | Fri 2026-12-04 (first half), Sat 2026-12-05 (rest) | #110 to #118 |
 | D | Magic values and minor issues (60-72) | Sun 2026-12-06 (#60 to #66), Mon 2026-12-07 (rest) | Same rule |
 
 Items that touch the same code and can be tested together share one PR. Items that need a product or
@@ -107,24 +107,24 @@ initializer for no change in behaviour, so they stay.
 |---|---|---|---|
 | 40 | JSON wire attributes in the Application layer | `OnLah.Application/RouteTracker/RouteTrackerDto.cs:5-12` | left on purpose: the wire names also produce the OpenAPI enum values, so moving them needs a custom converter and schema work |
 | 41 | LTA DTO `LtaBusStop` lives in Application and is copied 1:1 from `LtaBusStopItem`. `ILtaBusStopClient` yields it, while `ILtaBusNetworkClient` yields domain types | `ILtaBusStopClient.cs:3-9`, `LtaBusStopClient.cs:35` | fixed in #113 |
-| 42 | Request types and validators live in Api endpoint files | `BusArrivalEndpoints.cs:49-67`, `BusServiceEndpoints.cs:66-75`, `BusStopEndpoints.cs:89-115`, `RouteTrackerEndpoints.cs:47-67` | open |
+| 42 | Request types and validators live in Api endpoint files | `BusArrivalEndpoints.cs:49-67`, `BusServiceEndpoints.cs:66-75`, `BusStopEndpoints.cs:89-115`, `RouteTrackerEndpoints.cs:47-67` | fixed in #116 |
 | 43 | Several types per file | `ClientIpDiagnostics.cs`, `RateLimitingExtensions.cs`, `BusArrival.cs`, `BusNetworkConfiguration.cs`, `StopSearchQuery.cs` | fixed in #112 |
 | 44 | Search abbreviation table and parsing live in Domain, and `IBusStopRepository` takes the type | `StopSearchQuery.cs:11-21`, `IBusStopRepository.cs:6` | fixed in #113 |
-| 45 | Anemic domain entities with public required setters and raw string codes | `BusStop.cs`, `BusService.cs`, `BusRoute.cs` | open |
+| 45 | Anemic domain entities with public required setters and raw string codes | `BusStop.cs`, `BusService.cs`, `BusRoute.cs` | left on purpose: same trade-off as #39, every call site (19 test files) would be rewritten for no change in behaviour |
 | 46 | `CountAsync` returns a tuple in one repository and an `int` in the other | `IBusNetworkRepository.cs:9`, `IBusStopRepository.cs:9` | left on purpose: the network repository counts two tables, so a pair is the honest shape |
 | 47 | Sync services return different shapes: `Result<int>` (wrapped by the endpoint) and a record | `BusStopSyncService`, `BusNetworkSyncService` | fixed in #111 |
-| 48 | `Result<T>.Value` is `T?`, so `.Value!` appears at about eight call sites | `OnLah.Domain/Common/Result.cs:21` | open |
-| 49 | Test-only API in production: `Result.Failure`, `ErrorKind.Validation`, `DomainError.Validation` | `Result.cs:31`, `Error.cs:7, 19-20` | open |
+| 48 | `Result<T>.Value` is `T?`, so `.Value!` appears at about eight call sites | `OnLah.Domain/Common/Result.cs:21` | fixed in #115 |
+| 49 | Test-only API in production: `Result.Failure`, `ErrorKind.Validation`, `DomainError.Validation` | `Result.cs:31`, `Error.cs:7, 19-20` | fixed in #115 |
 | 50 | Redundant `.Length(5)` next to `MatchStopCodeFormat` | `BusArrivalEndpoints.cs:60-63` | fixed in #110 |
-| 51 | Inconsistent error envelopes: `AdminKeyFilter` uses `title` only, `GlobalExceptionHandler` hand-builds `ProblemDetails` instead of using `IProblemDetailsService` | `AdminKeyFilter.cs:14-16`, `GlobalExceptionHandler.cs:21-29` | open |
-| 52 | Inconsistent status codes across endpoints | `BusServiceEndpoints.cs:36-38`, `BusStopEndpoints.cs:37-39`, `BusArrivalEndpoints.cs`, `RouteTrackerEndpoints.cs` | open |
-| 53 | Inconsistent response envelopes: arrivals and train alerts are wrapped, bus stops are bare arrays | endpoints | open |
-| 54 | Inconsistent query parameter names: `stopCode` vs `busStopCode` | `BusArrivalEndpoints.cs`, `RouteTrackerEndpoints.cs` | open |
-| 55 | Inconsistent LTA error strategy: two clients return domain `Unavailable`, two throw from `EnsureSuccessStatusCode` | `LtaBusNetworkClient.cs:54`, `LtaBusStopClient.cs:45` | open |
-| 56 | Mixed constructor style (primary vs explicit) | various services | open |
+| 51 | Inconsistent error envelopes: `AdminKeyFilter` uses `title` only, `GlobalExceptionHandler` hand-builds `ProblemDetails` instead of using `IProblemDetailsService` | `AdminKeyFilter.cs:14-16`, `GlobalExceptionHandler.cs:21-29` | fixed in #118 |
+| 52 | Inconsistent status codes across endpoints | `BusServiceEndpoints.cs:36-38`, `BusStopEndpoints.cs:37-39`, `BusArrivalEndpoints.cs`, `RouteTrackerEndpoints.cs` | needs a decision: changing status codes changes the API the mobile app uses |
+| 53 | Inconsistent response envelopes: arrivals and train alerts are wrapped, bus stops are bare arrays | endpoints | needs a decision: wrapping or unwrapping responses changes the API and the mobile contract fixtures |
+| 54 | Inconsistent query parameter names: `stopCode` vs `busStopCode` | `BusArrivalEndpoints.cs`, `RouteTrackerEndpoints.cs` | needs a decision: renaming a query parameter changes the API the mobile app calls |
+| 55 | Inconsistent LTA error strategy: two clients return domain `Unavailable`, two throw from `EnsureSuccessStatusCode` | `LtaBusNetworkClient.cs:54`, `LtaBusStopClient.cs:45` | left on purpose: the bulk clients stream with IAsyncEnumerable, which cannot return a Result partway through, and the sync endpoint already turns their exception into a logged 502 |
+| 56 | Mixed constructor style (primary vs explicit) | various services | fixed in #117 (the four LTA clients and the private constructors of ServiceHours and ServiceRoute stay, because their constructors do more than store arguments) |
 | 57 | Parameter `serviceNo` reassigned | `GetBusServiceDetailsService.cs:26` | no change needed: the parameter is no longer reassigned (checked in #110) |
-| 58 | `LtaBusClient` implements two ports and owns HTTP and mapping | `LtaBusClient.cs`, `LtaBusClient.Live.cs` | open |
-| 59 | Stringly-typed fields: `Load`, `Type`, `Feature`, `Direction`, `Category`, direction ints | `RouteTrackerDto.cs:21-23`, `TrainAlertDetail`, `BusService` | open |
+| 58 | `LtaBusClient` implements two ports and owns HTTP and mapping | `LtaBusClient.cs`, `LtaBusClient.Live.cs` | left on purpose: both ports share one fetch and parse path, and splitting it needs a shared type plus DI and logger-category changes that tests depend on |
+| 59 | Stringly-typed fields: `Load`, `Type`, `Feature`, `Direction`, `Category`, direction ints | `RouteTrackerDto.cs:21-23`, `TrainAlertDetail`, `BusService` | needs a decision: Load, Type and Feature carry LTA's own codes on purpose, and the mobile contract fixtures pin them |
 
 ## D. Magic values and minor issues
 
