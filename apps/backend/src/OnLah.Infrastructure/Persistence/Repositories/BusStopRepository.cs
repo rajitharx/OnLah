@@ -6,14 +6,10 @@ using OnLah.Domain.Common;
 
 namespace OnLah.Infrastructure.Persistence.Repositories;
 
-internal sealed class BusStopRepository : IBusStopRepository
+internal sealed class BusStopRepository(OnLahDbContext context) : IBusStopRepository
 {
-    private readonly OnLahDbContext _context;
-
-    public BusStopRepository(OnLahDbContext context) => _context = context;
-
     public async Task<IReadOnlyList<BusStop>> GetWithinAsync(GeoBounds bounds, CancellationToken cancellationToken = default) =>
-        await _context.BusStops.AsNoTracking()
+        await context.BusStops.AsNoTracking()
             .Where(s => s.Latitude >= bounds.MinLatitude && s.Latitude <= bounds.MaxLatitude
                 && s.Longitude >= bounds.MinLongitude && s.Longitude <= bounds.MaxLongitude)
             .ToListAsync(cancellationToken);
@@ -23,7 +19,7 @@ internal sealed class BusStopRepository : IBusStopRepository
         if (query.Terms.Count == 0)
             return [];
 
-        var stops = _context.BusStops.AsNoTracking();
+        var stops = context.BusStops.AsNoTracking();
         foreach (var term in query.Terms)
             stops = stops.Where(Matches(term));
 
@@ -45,20 +41,20 @@ internal sealed class BusStopRepository : IBusStopRepository
     }
 
     public Task<bool> ReplaceAllAsync(IReadOnlyCollection<BusStop> stops, CancellationToken cancellationToken = default) =>
-        _context.RunUnderSyncLockAsync(SyncLocks.BusStops, async ct =>
+        context.RunUnderSyncLockAsync(SyncLocks.BusStops, async ct =>
         {
-            await _context.BusStops.ExecuteDeleteAsync(ct);
-            await _context.BusStops.AddRangeAsync(stops, ct);
+            await context.BusStops.ExecuteDeleteAsync(ct);
+            await context.BusStops.AddRangeAsync(stops, ct);
         }, cancellationToken);
 
     public async Task<IReadOnlyList<BusStop>> GetByCodesAsync(IEnumerable<string> busStopCodes, CancellationToken cancellationToken = default)
     {
         var codes = busStopCodes.ToList();
-        return await _context.BusStops.AsNoTracking()
+        return await context.BusStops.AsNoTracking()
             .Where(s => codes.Contains(s.BusStopCode))
             .ToListAsync(cancellationToken);
     }
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
-        _context.BusStops.CountAsync(cancellationToken);
+        context.BusStops.CountAsync(cancellationToken);
 }

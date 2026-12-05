@@ -5,25 +5,16 @@ using OnLah.Domain.Common;
 
 namespace OnLah.Application.BusServices;
 
-public sealed class GetBusServiceDetailsService
+public sealed class GetBusServiceDetailsService(IBusNetworkRepository network, IBusStopRepository stops)
 {
-    private readonly IBusNetworkRepository _network;
-    private readonly IBusStopRepository _stops;
-
-    public GetBusServiceDetailsService(IBusNetworkRepository network, IBusStopRepository stops)
-    {
-        _network = network;
-        _stops = stops;
-    }
-
     public async Task<Result<BusServiceDetailsDto>> GetAsync(string serviceNo, CancellationToken cancellationToken = default)
     {
         var (services, number) = await ServiceNumberLookup.LoadAsync(
-            serviceNo, candidate => _network.GetServicesAsync(candidate, cancellationToken));
+            serviceNo, candidate => network.GetServicesAsync(candidate, cancellationToken));
         if (services.Count == 0)
             return DomainError.NotFound("BusService");
 
-        var routes = await _network.GetRoutesAsync(number, cancellationToken);
+        var routes = await network.GetRoutesAsync(number, cancellationToken);
         var stopLookup = await LookupStopsAsync(services, routes, cancellationToken);
 
         var directions = services
@@ -44,7 +35,7 @@ public sealed class GetBusServiceDetailsService
             .SelectMany(s => new[] { s.OriginCode, s.DestinationCode })
             .Concat(routes.Select(r => r.BusStopCode));
 
-        return await _stops.ByCodeAsync(codes, cancellationToken);
+        return await stops.ByCodeAsync(codes, cancellationToken);
     }
 
     private static BusServiceDirectionDto BuildDirection(

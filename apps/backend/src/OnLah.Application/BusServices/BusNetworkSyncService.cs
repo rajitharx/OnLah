@@ -9,28 +9,17 @@ namespace OnLah.Application.BusServices;
 public sealed record BusNetworkSyncResult(int ServicesSynced, int RoutesSynced);
 
 // Reads the whole bus network from LTA before writing anything. A failed read leaves the stored copy as it was.
-public sealed partial class BusNetworkSyncService
+public sealed partial class BusNetworkSyncService(ILtaBusNetworkClient lta, IBusNetworkRepository repository, ILogger<BusNetworkSyncService> logger)
 {
     private const string Resource = "BusNetworkSync";
-
-    private readonly ILtaBusNetworkClient _lta;
-    private readonly IBusNetworkRepository _repository;
-    private readonly ILogger<BusNetworkSyncService> _logger;
-
-    public BusNetworkSyncService(ILtaBusNetworkClient lta, IBusNetworkRepository repository, ILogger<BusNetworkSyncService> logger)
-    {
-        _lta = lta;
-        _repository = repository;
-        _logger = logger;
-    }
 
     public async Task<Result<BusNetworkSyncResult>> SyncAsync(CancellationToken cancellationToken = default)
     {
         LogSyncStarted();
-        var services = await _lta.GetAllServicesAsync(cancellationToken).ToListAsync(cancellationToken);
-        var routes = await _lta.GetAllRoutesAsync(cancellationToken).ToListAsync(cancellationToken);
+        var services = await lta.GetAllServicesAsync(cancellationToken).ToListAsync(cancellationToken);
+        var routes = await lta.GetAllRoutesAsync(cancellationToken).ToListAsync(cancellationToken);
 
-        var stored = await _repository.CountAsync(cancellationToken);
+        var stored = await repository.CountAsync(cancellationToken);
         if (!new ReplacementSize(services.Count, stored.Services).IsPlausible
             || !new ReplacementSize(routes.Count, stored.Routes).IsPlausible)
         {
@@ -38,7 +27,7 @@ public sealed partial class BusNetworkSyncService
             return DomainError.Unavailable(Resource);
         }
 
-        if (!await _repository.ReplaceAllAsync(services, routes, cancellationToken))
+        if (!await repository.ReplaceAllAsync(services, routes, cancellationToken))
             return DomainError.Conflict(Resource, "A bus network sync is already running.");
 
         LogSyncComplete(services.Count, routes.Count);
