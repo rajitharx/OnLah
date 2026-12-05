@@ -35,9 +35,11 @@ public sealed class RouteTrackerService(
 
         var buses = BusesOf(arrivals.Value, serviceNo, destinationCode);
         var visit = buses.Count > 0 ? buses[0].VisitNumber : null;
-        var resolved = route.Resolve(busStopCode, direction, destinationCode ?? DestinationOf(buses), visit).Value;
+        var resolved = route.Resolve(busStopCode, direction, destinationCode ?? DestinationOf(buses), visit);
+        if (resolved.IsFailure)
+            return resolved.Error;
 
-        return await BuildAsync(resolved, buses, cancellationToken);
+        return await BuildAsync(resolved.Value, buses, cancellationToken);
     }
 
     // LTA lists a service once per direction at a stop, so the same number can appear twice.
