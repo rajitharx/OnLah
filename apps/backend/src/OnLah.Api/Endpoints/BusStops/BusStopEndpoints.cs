@@ -59,29 +59,3 @@ internal static class BusStopEndpoints
         CancellationToken cancellationToken) =>
         SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), logger, "Bus stop sync");
 }
-
-internal sealed record GetNearbyStopsRequest(double Lat, double Lng, double RadiusMeters);
-
-internal sealed record SearchBusStopsRequest(string Query);
-
-internal sealed class SearchBusStopsValidator : AbstractValidator<SearchBusStopsRequest>
-{
-    public SearchBusStopsValidator()
-    {
-        RuleFor(x => x.Query)
-            .NotEmpty().WithMessage("Query is required.")
-            .MinimumLength(2).WithMessage("Query must be at least 2 characters.")
-            .MaximumLength(50).WithMessage("Query must be 50 characters or fewer.");
-    }
-}
-
-internal sealed class GetNearbyStopsValidator : AbstractValidator<GetNearbyStopsRequest>
-{
-    public GetNearbyStopsValidator()
-    {
-        RuleFor(x => x.Lat).InclusiveBetween(-90, 90).WithMessage("Latitude must be between -90 and 90.");
-        RuleFor(x => x.Lng).InclusiveBetween(-180, 180).WithMessage("Longitude must be between -180 and 180.");
-        RuleFor(x => x.RadiusMeters).GreaterThan(0).LessThanOrEqualTo(5000)
-            .WithMessage("Radius must be between 1 and 5000 metres.");
-    }
-}
