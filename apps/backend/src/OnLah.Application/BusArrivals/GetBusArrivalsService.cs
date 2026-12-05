@@ -25,7 +25,7 @@ public sealed partial class GetBusArrivalsService(
         var hoursByService = await LoadServiceHoursAsync(stopCode, cancellationToken);
         var routesByService = await LoadRoutesAsync(stopCode, cancellationToken);
         return Result.Success<IReadOnlyList<BusArrival>>(
-            arrivals.Value!
+            arrivals.Value
                 .Select(a => MarkLastBus(a, hoursByService[a.ServiceNo]) with { Routes = RoutesOf(a, routesByService[a.ServiceNo]) })
                 .ToList());
     }

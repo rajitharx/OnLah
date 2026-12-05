@@ -78,7 +78,7 @@ public sealed class SingleFlightCacheTests
     {
         var calls = 0;
         Task<Result<int>> Fetch() => Task.FromResult(++calls == 1
-            ? Result.Failure<int>(DomainError.Unavailable("Lta"))
+            ? (Result<int>)(DomainError.Unavailable("Lta"))
             : Result.Success(5));
 
         var failed = await _sut.GetAsync("a", Fetch, CancellationToken.None);
@@ -179,7 +179,7 @@ public sealed class SingleFlightCacheTests
         var abandoned = _sut.GetAsync("a", Fetch, cts.Token);
         await cts.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => abandoned);
-        release.SetResult(Result.Failure<int>(DomainError.Unavailable("Lta")));
+        release.SetResult((Result<int>)(DomainError.Unavailable("Lta")));
         await EmptiesAsync();
         var next = await _sut.GetAsync("a", Fetch, CancellationToken.None);
 

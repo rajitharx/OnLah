@@ -19,7 +19,7 @@ internal static partial class SyncProblem
         try
         {
             var result = await sync();
-            return result.IsSuccess ? TypedResults.Ok(result.Value!) : From(result.Error);
+            return result.IsSuccess ? TypedResults.Ok(result.Value) : From(result.Error);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

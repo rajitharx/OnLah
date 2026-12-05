@@ -19,7 +19,7 @@ public sealed class BusArrivalEndpointTests(ApiFactory factory) : IClassFixture<
     public async Task GetBusArrivals_LtaUnavailable_Returns502()
     {
         factory.LtaBusClient.GetArrivalsAsync("83139", Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<BusArrival>>(DomainError.Unavailable("BusArrival")));
+            .Returns((Result<IReadOnlyList<BusArrival>>)(DomainError.Unavailable("BusArrival")));
 
         var response = await _client.GetAsync("/api/v1/bus-arrivals?stopCode=83139");
 
@@ -30,7 +30,7 @@ public sealed class BusArrivalEndpointTests(ApiFactory factory) : IClassFixture<
     public async Task GetBusArrivals_StopNotFound_Returns404()
     {
         factory.LtaBusClient.GetArrivalsAsync("99999", Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<BusArrival>>(DomainError.NotFound("BusStop")));
+            .Returns((Result<IReadOnlyList<BusArrival>>)(DomainError.NotFound("BusStop")));
 
         var response = await _client.GetAsync("/api/v1/bus-arrivals?stopCode=99999");
 

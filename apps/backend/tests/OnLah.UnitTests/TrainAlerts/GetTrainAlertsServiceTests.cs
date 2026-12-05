@@ -23,8 +23,8 @@ public sealed class GetTrainAlertsServiceTests
         var result = await _sut.GetAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TrainServiceStatus.Normal, result.Value!.Status);
-        Assert.Empty(result.Value!.Alerts);
+        Assert.Equal(TrainServiceStatus.Normal, result.Value.Status);
+        Assert.Empty(result.Value.Alerts);
     }
 
     [Fact]
@@ -38,17 +38,17 @@ public sealed class GetTrainAlertsServiceTests
         var result = await _sut.GetAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(TrainServiceStatus.Disrupted, result.Value!.Status);
-        Assert.Single(result.Value!.Alerts);
-        Assert.Equal("NEL", result.Value!.Alerts[0].Line);
+        Assert.Equal(TrainServiceStatus.Disrupted, result.Value.Status);
+        Assert.Single(result.Value.Alerts);
+        Assert.Equal("NEL", result.Value.Alerts[0].Line);
     }
 
     [Fact]
     public async Task GetAsync_LtaClientReturnsError_PropagatesError()
     {
-        var error = DomainError.Validation("LtaClient", "Unable to reach LTA DataMall.");
+        var error = DomainError.Unavailable("LtaClient");
         _ltaClient.GetAlertsAsync(Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<TrainAlertsResult>(error));
+            .Returns((Result<TrainAlertsResult>)(error));
 
         var result = await _sut.GetAsync();
 

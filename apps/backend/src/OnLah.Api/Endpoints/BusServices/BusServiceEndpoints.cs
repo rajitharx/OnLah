@@ -28,7 +28,7 @@ internal static class BusServiceEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(result.Value!);
+        return TypedResults.Ok(result.Value);
     }
 
     private static Task<Results<Ok<BusNetworkSyncResult>, ProblemHttpResult>> SyncAsync(

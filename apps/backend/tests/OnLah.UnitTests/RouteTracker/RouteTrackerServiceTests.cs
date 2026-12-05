@@ -33,7 +33,7 @@ public sealed class RouteTrackerServiceTests
     {
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        var tracker = result.Value!;
+        var tracker = result.Value;
         Assert.Equal(TrackerStatus.Live, tracker.Status);
         Assert.Equal(4, tracker.UserStopIndex);
         Assert.Equal(5, tracker.Stops.Count);
@@ -51,7 +51,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(TrackerStatus.Scheduled, result.Value!.Status);
+        Assert.Equal(TrackerStatus.Scheduled, result.Value.Status);
         Assert.Null(result.Value.Buses[0].StopsAway);
         Assert.False(result.Value.Buses[0].Monitored);
     }
@@ -67,7 +67,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(minutes, result.Value!.Buses[0].EtaMinutes);
+        Assert.Equal(minutes, result.Value.Buses[0].EtaMinutes);
         Assert.Equal(label, result.Value.Buses[0].EtaLabel);
     }
 
@@ -78,7 +78,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(0, result.Value!.Buses[0].EtaMinutes);
+        Assert.Equal(0, result.Value.Buses[0].EtaMinutes);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(TrackerStatus.NoEstimate, result.Value!.Status);
+        Assert.Equal(TrackerStatus.NoEstimate, result.Value.Status);
         Assert.Empty(result.Value.Buses);
     }
 
@@ -100,7 +100,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(TrackerStatus.NotInOperation, result.Value!.Status);
+        Assert.Equal(TrackerStatus.NotInOperation, result.Value.Status);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(TrackerStatus.NoEstimate, result.Value!.Status);
+        Assert.Equal(TrackerStatus.NoEstimate, result.Value.Status);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10003", "197", direction: null);
 
-        Assert.Equal(2, result.Value!.Direction);
+        Assert.Equal(2, result.Value.Direction);
         Assert.Equal("10001", result.Value.Stops[^1].BusStopCode);
     }
 
@@ -200,7 +200,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10003", "197", direction: null, destinationCode: "10001");
 
-        Assert.Equal(2, result.Value!.Direction);
+        Assert.Equal(2, result.Value.Direction);
         Assert.Equal(8, Assert.Single(result.Value.Buses).EtaMinutes);
     }
 
@@ -215,7 +215,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10003", "197", direction: null, destinationCode: "10001");
 
-        Assert.Equal(2, result.Value!.Direction);
+        Assert.Equal(2, result.Value.Direction);
         Assert.Empty(result.Value.Buses);
     }
 
@@ -230,7 +230,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal(9, Assert.Single(result.Value!.Buses).EtaMinutes);
+        Assert.Equal(9, Assert.Single(result.Value.Buses).EtaMinutes);
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        Assert.Equal("10003", result.Value!.Stops[2].Description);
+        Assert.Equal("10003", result.Value.Stops[2].Description);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed class RouteTrackerServiceTests
 
         var result = await _sut.GetAsync("10005", "197", direction: null);
 
-        var bus = result.Value!.Buses[0];
+        var bus = result.Value.Buses[0];
         Assert.Equal("SDA", bus.Load);
         Assert.Equal("WAB", bus.Feature);
         Assert.Equal("DD", bus.Type);

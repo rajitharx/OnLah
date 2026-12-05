@@ -33,9 +33,9 @@ public sealed class RouteTrackerService(
         if (arrivals.IsFailure)
             return arrivals.Error;
 
-        var buses = BusesOf(arrivals.Value!, serviceNo, destinationCode);
+        var buses = BusesOf(arrivals.Value, serviceNo, destinationCode);
         var visit = buses.Count > 0 ? buses[0].VisitNumber : null;
-        var resolved = route.Resolve(busStopCode, direction, destinationCode ?? DestinationOf(buses), visit).Value!;
+        var resolved = route.Resolve(busStopCode, direction, destinationCode ?? DestinationOf(buses), visit).Value;
 
         return await BuildAsync(resolved, buses, cancellationToken);
     }

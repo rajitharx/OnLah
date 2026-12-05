@@ -28,8 +28,8 @@ public sealed class GetNearbyStopsServiceTests
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, 500);
 
         Assert.True(result.IsSuccess);
-        Assert.Single(result.Value!);
-        Assert.Equal("67009", result.Value![0].BusStopCode);
+        Assert.Single(result.Value);
+        Assert.Equal("67009", result.Value[0].BusStopCode);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class GetNearbyStopsServiceTests
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, 500);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value!);
+        Assert.Empty(result.Value);
     }
 
     [Fact]
@@ -54,8 +54,8 @@ public sealed class GetNearbyStopsServiceTests
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, 500);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("A0001", result.Value![0].BusStopCode);
-        Assert.Equal("A0002", result.Value![1].BusStopCode);
+        Assert.Equal("A0001", result.Value[0].BusStopCode);
+        Assert.Equal("A0002", result.Value[1].BusStopCode);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class GetNearbyStopsServiceTests
 
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, 500);
 
-        Assert.Empty(result.Value!);
+        Assert.Empty(result.Value);
     }
 
     private static BusStop MakeStop(string code, double lat, double lng) =>
@@ -91,7 +91,7 @@ public sealed class GetNearbyStopsServiceTests
 
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, 1);
 
-        Assert.Equal(0, Assert.Single(result.Value!).DistanceMeters);
+        Assert.Equal(0, Assert.Single(result.Value).DistanceMeters);
     }
 
     [Fact]
@@ -102,6 +102,6 @@ public sealed class GetNearbyStopsServiceTests
 
         var result = await _sut.GetNearbyAsync(UserLat, UserLng, exact);
 
-        Assert.Single(result.Value!);
+        Assert.Single(result.Value);
     }
 }
