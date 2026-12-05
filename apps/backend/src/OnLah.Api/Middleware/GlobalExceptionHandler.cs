@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace OnLah.Api.Middleware;
 
-internal sealed partial class GlobalExceptionHandler : IExceptionHandler
+internal sealed partial class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> logger,
+    IProblemDetailsService problemDetails) : IExceptionHandler
 {
-    private readonly ILogger<GlobalExceptionHandler> _logger;
-
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) => _logger = logger;
-
     public async ValueTask<bool> TryHandleAsync(
         HttpContext context,
         Exception exception,
@@ -22,12 +20,16 @@ internal sealed partial class GlobalExceptionHandler : IExceptionHandler
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "An unexpected error occurred.",
-            Extensions = { ["correlationId"] = correlationId }
+            Extensions = { ["correlationId"] = correlationId },
         };
 
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        await context.Response.WriteAsJsonAsync(problem, cancellationToken);
+        if (await problemDetails.TryWriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem }))
+            return true;
 
+        // No writer accepted the request, for example when Accept lists only types the writers cannot serve. The
+        // caller still gets the problem as JSON rather than an empty 500.
+        await context.Response.WriteAsJsonAsync(problem, cancellationToken);
         return true;
     }
 
