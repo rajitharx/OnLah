@@ -11,6 +11,9 @@ namespace OnLah.Infrastructure.Lta;
 
 internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
 {
+    // LTA's feed Status is 2 when the service is disrupted.
+    private const int DisruptedStatus = 2;
+
     private readonly HttpClient _httpClient;
     private readonly ILogger<LtaTrainAlertClient> _logger;
 
@@ -82,7 +85,7 @@ internal sealed partial class LtaTrainAlertClient : ILtaTrainAlertClient
 
     private TrainAlertsResult Map(LtaTrainAlertFeed feed)
     {
-        if (feed.Status != 2)
+        if (feed.Status != DisruptedStatus)
             return new TrainAlertsResult(TrainServiceStatus.Normal, []);
 
         var message = feed.Message is { Count: > 0 } messages ? messages[0] : null;

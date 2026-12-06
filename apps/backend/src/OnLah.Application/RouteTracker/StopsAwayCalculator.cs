@@ -11,8 +11,16 @@ public sealed record StopsAwayResult(int? StopsAway, string? NearestStopCode)
 /// LTA does not say which stop a bus is at, so this derives it from the bus's GPS position.
 /// It snaps the bus to the nearest stop at or before the user's stop. A far or ambiguous fix gives no answer.
 /// </summary>
-public sealed class StopsAwayCalculator(double maxSnapMeters = 400, double tieToleranceMeters = 15)
+public sealed class StopsAwayCalculator(
+    double maxSnapMeters = StopsAwayCalculator.DefaultMaxSnapMeters,
+    double tieToleranceMeters = StopsAwayCalculator.DefaultTieToleranceMeters)
 {
+    /// <summary>A bus further than this from every candidate stop is not placed on the route.</summary>
+    public const double DefaultMaxSnapMeters = 400;
+
+    /// <summary>Two stops this close in distance count as equally near, which makes the fix ambiguous.</summary>
+    public const double DefaultTieToleranceMeters = 15;
+
     private const int MaxTiedSequenceSpread = 2;
 
     public StopsAwayResult Calculate(IReadOnlyList<RouteStop> stops, int userSequence, GeoPoint? bus)
