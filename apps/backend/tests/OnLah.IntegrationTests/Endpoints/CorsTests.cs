@@ -33,4 +33,20 @@ public sealed class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
+
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task Preflight_WebBoardOriginAsksForAWriteMethod_DoesNotAllowIt(string method)
+    {
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/admin/bus-stops/sync");
+        request.Headers.Add("Origin", "http://localhost:5173");
+        request.Headers.Add("Access-Control-Request-Method", method);
+
+        var response = await client.SendAsync(request);
+
+        // The browser blocks the real request unless the preflight answer lists the method.
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Methods"));
+    }
 }

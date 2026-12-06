@@ -39,9 +39,10 @@ internal static partial class ApiExtensions
                 var origins = (configuration["Cors:AllowedOrigins"] ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+                // The web app only reads, with GET. The admin endpoints are called from tools, never from a browser page.
                 policy.WithOrigins(origins)
-                      .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .WithMethods(HttpMethods.Get)
+                      .AllowAnyHeader();
             });
         });
 
