@@ -3,7 +3,7 @@ using OnLah.Infrastructure.Persistence;
 
 namespace OnLah.Api.Health;
 
-internal sealed class DatabaseHealthCheck(OnLahDbContext db) : IHealthCheck
+internal sealed partial class DatabaseHealthCheck(OnLahDbContext db, ILogger<DatabaseHealthCheck> logger) : IHealthCheck
 {
     // Retry-on-failure keeps retrying an unreachable database, so the probe needs its own deadline.
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
@@ -17,13 +17,22 @@ internal sealed class DatabaseHealthCheck(OnLahDbContext db) : IHealthCheck
 
         try
         {
-            return await db.Database.CanConnectAsync(deadline.Token)
-                ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy("Database is unreachable.");
+            if (await db.Database.CanConnectAsync(deadline.Token))
+                return HealthCheckResult.Healthy();
+
+            LogUnreachable();
+            return HealthCheckResult.Unhealthy("Database is unreachable.");
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
+            LogCheckFailed(ex);
             return HealthCheckResult.Unhealthy("Database is unreachable.");
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Database health check could not connect")]
+    private partial void LogUnreachable();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Database health check failed")]
+    private partial void LogCheckFailed(Exception exception);
 }
