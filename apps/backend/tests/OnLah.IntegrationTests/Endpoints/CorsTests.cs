@@ -37,7 +37,7 @@ public sealed class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData("POST")]
     [InlineData("DELETE")]
-    public async Task Preflight_WebBoardOriginAsksForAWriteMethod_DoesNotAllowIt(string method)
+    public async Task Preflight_WebBoardOriginAsksForAWriteMethod_DoesNotListIt(string method)
     {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/admin/bus-stops/sync");
@@ -46,7 +46,7 @@ public sealed class CorsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var response = await client.SendAsync(request);
 
-        // The browser blocks the real request unless the preflight answer lists the method.
-        Assert.False(response.Headers.Contains("Access-Control-Allow-Methods"));
+        // The preflight answer lists only GET, so the browser blocks the real request.
+        Assert.Equal("GET", string.Join(",", response.Headers.GetValues("Access-Control-Allow-Methods")));
     }
 }
