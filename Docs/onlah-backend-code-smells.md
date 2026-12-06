@@ -14,7 +14,7 @@ from `main` at `617846a` and will drift.
 | A | Likely bugs and production risks (1-22) | Wed 2026-12-02 | Done: #93 to #99 |
 | B | Duplication (23-39, plus #22 moved from A) | Thu 2026-12-03 | Done: #101 to #108 (and #104, which restored the group A table) |
 | C | Layering and design (40-59) | Fri 2026-12-04 (first half), Sat 2026-12-05 (rest) | First half: #110 to #113 |
-| D | Magic values and minor issues (60-72) | Sun 2026-12-06 (#60 to #66), Mon 2026-12-07 (rest) | Same rule |
+| D | Magic values and minor issues (60-72) | Sun 2026-12-06 (#60 to #66), Mon 2026-12-07 (rest) | First half: #120 to #122 |
 
 Items that touch the same code and can be tested together share one PR. Items that need a product or
 deployment decision are not changed. They stay in the table with the reason.
@@ -130,13 +130,13 @@ initializer for no change in behaviour, so they stay.
 
 | # | Issue | Where | Status |
 |---|---|---|---|
-| 60 | Magic numbers: snap and tie distances, tied spread, last-bus window, 0.8 retained fraction, `Status != 2`, Singapore bounding box, result limits, option defaults, validator bounds | `StopsAwayCalculator.cs:14, 16`, `ServiceHours.cs:12-13`, `ReplacementSize.cs`, `LtaTrainAlertClient.cs:80`, `GeoPoint.cs:9`, `SearchBusStopsService.cs:8`, `LtaOptions.cs:9-11`, `ValidationRules.cs:13`, `BusStopEndpoints.cs` | open |
-| 61 | `DistanceMeters` hard-coded to `0` in search results | `SearchBusStopsService.cs:21` | open |
-| 62 | Health check swallows the exception without logging | `OnLah.Api/Health/DatabaseHealthCheck.cs:24-26` | open |
-| 63 | `GlobalExceptionHandler` writes `application/json`, not `application/problem+json` *(by reading)* | `GlobalExceptionHandler.cs:28-29` | open |
-| 64 | CORS uses `AllowAnyHeader` and `AllowAnyMethod` | `ApiExtensions.cs:42-44` | open |
-| 65 | `ClientIpDiagnostics` is temporary debugging code shipped to production | `OnLah.Api/Extensions/ClientIpDiagnostics.cs` | open |
-| 66 | Duplicate `OnStarting` header pattern | `ApiExtensions.cs:53-63`, `CacheControlFilter.cs:12-17` | open |
+| 60 | Magic numbers: snap and tie distances, tied spread, last-bus window, 0.8 retained fraction, `Status != 2`, Singapore bounding box, result limits, option defaults, validator bounds | `StopsAwayCalculator.cs:14, 16`, `ServiceHours.cs:12-13`, `ReplacementSize.cs`, `LtaTrainAlertClient.cs:80`, `GeoPoint.cs:9`, `SearchBusStopsService.cs:8`, `LtaOptions.cs:9-11`, `ValidationRules.cs:13`, `BusStopEndpoints.cs` | fixed in #122 (the option defaults in `LtaOptions` and the validator bounds are left as they are, the bounds because those files moved in #116) |
+| 61 | `DistanceMeters` hard-coded to `0` in search results | `SearchBusStopsService.cs:21` | needs a decision: returning null or dropping the field changes the search response the mobile app reads |
+| 62 | Health check swallows the exception without logging | `OnLah.Api/Health/DatabaseHealthCheck.cs:24-26` | fixed in #120 |
+| 63 | `GlobalExceptionHandler` writes `application/json`, not `application/problem+json` *(by reading)* | `GlobalExceptionHandler.cs:28-29` | fixed in #118: the handler now writes through `IProblemDetailsService`, which answers with `application/problem+json` |
+| 64 | CORS uses `AllowAnyHeader` and `AllowAnyMethod` | `ApiExtensions.cs:42-44` | fixed in #121 (methods narrowed to GET; headers stay open on purpose) |
+| 65 | `ClientIpDiagnostics` is temporary debugging code shipped to production | `OnLah.Api/Extensions/ClientIpDiagnostics.cs` | needs a decision: removing it is a deployment call, because it is the tool for finding which header carries the real client IP behind the host's proxies |
+| 66 | Duplicate `OnStarting` header pattern | `ApiExtensions.cs:53-63`, `CacheControlFilter.cs:12-17` | left on purpose: the two places share only the framework call, one runs for every response and the other per endpoint on a status condition |
 | 67 | Fully qualified `System.Net.IPNetwork` with no `using` | `ApiExtensions.cs:87` | open |
 | 68 | Field declared mid-class | `LtaTrainAlertClient.cs:97-98` | open |
 | 69 | `LtaService` name clashes with the domain `BusService` concept | `LtaBusArrivalResponse.cs:10` | open |
