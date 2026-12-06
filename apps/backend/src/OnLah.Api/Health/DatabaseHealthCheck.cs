@@ -23,6 +23,11 @@ internal sealed partial class DatabaseHealthCheck(OnLahDbContext db, ILogger<Dat
             LogUnreachable();
             return HealthCheckResult.Unhealthy("Database is unreachable.");
         }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            LogTimedOut();
+            return HealthCheckResult.Unhealthy("Database is unreachable.");
+        }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             LogCheckFailed(ex);
@@ -32,6 +37,9 @@ internal sealed partial class DatabaseHealthCheck(OnLahDbContext db, ILogger<Dat
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Database health check could not connect")]
     private partial void LogUnreachable();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Database health check timed out")]
+    private partial void LogTimedOut();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Database health check failed")]
     private partial void LogCheckFailed(Exception exception);
