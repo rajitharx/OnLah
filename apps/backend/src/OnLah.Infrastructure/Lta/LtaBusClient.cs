@@ -33,7 +33,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         return fetched.Value!.Select(Map).ToList();
     }
 
-    private async Task<Result<IReadOnlyList<LtaService>>> FetchServicesAsync(
+    private async Task<Result<IReadOnlyList<LtaArrivingService>>> FetchServicesAsync(
         string stopCode,
         CancellationToken cancellationToken)
     {
@@ -55,7 +55,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
 
             // An empty body means no service information, which the app shows as an advisory.
             if (string.IsNullOrWhiteSpace(body))
-                return new List<LtaService>();
+                return new List<LtaArrivingService>();
 
             return ParseServices(body);
         }
@@ -76,13 +76,13 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         }
     }
 
-    private static List<LtaService> ParseServices(string body)
+    private static List<LtaArrivingService> ParseServices(string body)
     {
         var raw = JsonSerializer.Deserialize<LtaBusArrivalResponse>(body, JsonSerializerOptions.Web);
         return (raw?.Services ?? []).ToList();
     }
 
-    private BusArrival Map(LtaService s) => new(
+    private BusArrival Map(LtaArrivingService s) => new(
         s.ServiceNo,
         s.Operator,
         MapTiming(s.NextBus),

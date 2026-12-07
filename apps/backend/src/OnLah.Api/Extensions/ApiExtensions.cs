@@ -9,6 +9,7 @@ using OnLah.Api.Endpoints.TrainAlerts;
 using OnLah.Api.Health;
 using OnLah.Api.Middleware;
 using OnLah.Application.Admin;
+using ProxyNetwork = System.Net.IPNetwork;
 
 namespace OnLah.Api.Extensions;
 
@@ -96,7 +97,7 @@ internal static partial class ApiExtensions
         options.KnownIPNetworks.Clear();
         foreach (var network in networks)
         {
-            if (!System.Net.IPNetwork.TryParse(network, out var parsed))
+            if (!ProxyNetwork.TryParse(network, out var parsed))
                 throw new InvalidOperationException(
                     $"{KnownNetworksKey} contains '{network}', which is not a valid CIDR network (for example 10.0.0.0/8).");
             options.KnownIPNetworks.Add(parsed);
