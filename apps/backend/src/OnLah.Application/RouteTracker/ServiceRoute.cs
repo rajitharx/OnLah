@@ -31,7 +31,10 @@ public sealed class ServiceRoute
         if (serving.Count == 0)
             return DomainError.NotFound("BusStop");
 
-        var chosen = serving.Count > 1 && PickByDestination(serving, destinationCode) is { } match ? match : serving[0];
+        var chosen = serving[0];
+        if (serving.Count > 1 && PickByDestination(serving, destinationCode) is { } byDestination)
+            chosen = byDestination;
+
         return new ResolvedDirection(chosen.Key, chosen.Value, UserIndex(chosen.Value, stopCode, visitNumber));
     }
 
