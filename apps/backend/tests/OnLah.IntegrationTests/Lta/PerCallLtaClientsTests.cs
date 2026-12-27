@@ -35,7 +35,7 @@ public sealed class PerCallLtaClientsTests
     {
         var inner = Substitute.For<ILtaBusClient>();
         inner.GetArrivalsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<BusArrival>>(DomainError.Unavailable("BusArrival")));
+            .Returns((Result<IReadOnlyList<BusArrival>>)(DomainError.Unavailable("BusArrival")));
         var sut = new PerCallLtaBusClient(() => inner);
 
         var result = await sut.GetArrivalsAsync("01012");
@@ -68,7 +68,7 @@ public sealed class PerCallLtaClientsTests
     {
         var inner = Substitute.For<ILtaTrainAlertClient>();
         inner.GetAlertsAsync(Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<TrainAlertsResult>(DomainError.Unavailable("TrainAlerts")));
+            .Returns((Result<TrainAlertsResult>)(DomainError.Unavailable("TrainAlerts")));
         var sut = new PerCallLtaTrainAlertClient(() => inner);
 
         var result = await sut.GetAlertsAsync();

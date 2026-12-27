@@ -26,7 +26,7 @@ public sealed class LtaLiveArrivalClientTests
 
         var result = await client.GetLiveArrivalsAsync("67009");
 
-        var bus = result.Value!.Single().Buses[0];
+        var bus = result.Value.Single().Buses[0];
         Assert.True(bus.IsMonitored);
         Assert.Equal(new GeoPoint(1.3915, 103.8959), bus.Location);
         Assert.Equal("59009", bus.DestinationCode);
@@ -43,7 +43,7 @@ public sealed class LtaLiveArrivalClientTests
 
         var result = await client.GetLiveArrivalsAsync("67009");
 
-        var scheduled = result.Value!.Single().Buses[1];
+        var scheduled = result.Value.Single().Buses[1];
         Assert.False(scheduled.IsMonitored);
         Assert.Null(scheduled.Location);
     }
@@ -56,7 +56,7 @@ public sealed class LtaLiveArrivalClientTests
 
         var result = await client.GetLiveArrivalsAsync("67009");
 
-        Assert.Null(result.Value!.Single().Buses[0].Location);
+        Assert.Null(result.Value.Single().Buses[0].Location);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class LtaLiveArrivalClientTests
 
         var result = await client.GetLiveArrivalsAsync("67009");
 
-        Assert.Equal(2, result.Value!.Single().Buses.Count);
+        Assert.Equal(2, result.Value.Single().Buses.Count);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class LtaLiveArrivalClientTests
         var result = await client.GetLiveArrivalsAsync("67009");
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value!);
+        Assert.Empty(result.Value);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class LtaLiveArrivalClientTests
         var result = await client.GetLiveArrivalsAsync("67009");
 
         Assert.True(result.IsSuccess);
-        var bus = Assert.Single(result.Value!.Single().Buses);
+        var bus = Assert.Single(result.Value.Single().Buses);
         Assert.Equal(DateTimeOffset.Parse("2026-10-21T12:20:00+08:00"), bus.EstimatedArrival);
     }
 
@@ -127,7 +127,7 @@ public sealed class LtaLiveArrivalClientTests
         var result = await client.GetLiveArrivalsAsync("67009");
 
         Assert.True(result.IsSuccess);
-        Assert.Single(result.Value!.Single().Buses);
+        Assert.Single(result.Value.Single().Buses);
     }
 
     private static LtaBusClient CreateClient(FakeHttpMessageHandler handler)

@@ -36,7 +36,7 @@ public sealed class GetBusArrivalsServiceTests
         var result = await _sut.GetAsync(StopCode);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("15", Assert.Single(result.Value!).ServiceNo);
+        Assert.Equal("15", Assert.Single(result.Value).ServiceNo);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class GetBusArrivalsServiceTests
     {
         var error = DomainError.NotFound("BusStop");
         _ltaBusClient.GetArrivalsAsync("00000", Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyList<BusArrival>>(error));
+            .Returns((Result<IReadOnlyList<BusArrival>>)(error));
 
         var result = await _sut.GetAsync("00000");
 
@@ -58,7 +58,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenRoutes(Route("15", wdLast: "2330"));
         GivenArrivals(new BusArrival("15", "GAS", Timing(23, 10), Timing(23, 32), null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.False(service.NextBus!.IsLastBus);
         Assert.True(service.NextBus2!.IsLastBus);
@@ -71,7 +71,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenRoutes(Route("15", wdLast: "2330"));
         GivenArrivals(new BusArrival("15", "GAS", Timing(23, 27), Timing(23, 36), null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.False(service.NextBus!.IsLastBus);
         Assert.True(service.NextBus2!.IsLastBus);
@@ -83,7 +83,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenRoutes(Route("15", wdLast: "2330"));
         GivenArrivals(new BusArrival("99", "GAS", Timing(23, 32), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.False(service.NextBus!.IsLastBus);
     }
@@ -94,7 +94,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenRoutes(Route("10E", wdLast: "2330"));
         GivenArrivals(new BusArrival("10e", "SBST", Timing(23, 32), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.Equal("10e", service.ServiceNo);
         Assert.True(service.NextBus!.IsLastBus);
@@ -106,7 +106,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenRoutes(Route("15", wdLast: "2200", direction: 1), Route("15", wdLast: "2330", direction: 2));
         GivenArrivals(new BusArrival("15", "GAS", Timing(23, 32), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.True(service.NextBus!.IsLastBus);
     }
@@ -121,7 +121,7 @@ public sealed class GetBusArrivalsServiceTests
         var result = await _sut.GetAsync(StopCode);
 
         Assert.True(result.IsSuccess);
-        Assert.False(Assert.Single(result.Value!).NextBus!.IsLastBus);
+        Assert.False(Assert.Single(result.Value).NextBus!.IsLastBus);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenStops(Stop("11111", "Bishan Int"), Stop("22222", "Changi Airport"));
         GivenArrivals(new BusArrival("372", "SBST", Timing(12, 0), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         var route = Assert.Single(service.Routes);
         Assert.Equal(new ArrivalRoute("Bishan Int", "Changi Airport", "22222"), route);
@@ -144,7 +144,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenStops(Stop("11111", "A"), Stop("22222", "B"));
         GivenArrivals(new BusArrival("15", "GAS", Timing(12, 0), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.Equal([new ArrivalRoute("A", "B", "22222"), new ArrivalRoute("B", "A", "11111")], service.Routes);
     }
@@ -158,7 +158,7 @@ public sealed class GetBusArrivalsServiceTests
             new BusArrival("136", "GAS", Timing(12, 0) with { DestinationCode = "22222" }, null, null),
             new BusArrival("136", "GAS", Timing(12, 5) with { DestinationCode = "11111" }, null, null));
 
-        var services = (await _sut.GetAsync(StopCode)).Value!;
+        var services = (await _sut.GetAsync(StopCode)).Value;
 
         Assert.Equal([new ArrivalRoute("A", "B", "22222")], services[0].Routes);
         Assert.Equal([new ArrivalRoute("B", "A", "11111")], services[1].Routes);
@@ -171,7 +171,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenStops(Stop("11111", "A"), Stop("22222", "B"));
         GivenArrivals(new BusArrival("136", "GAS", Timing(12, 0), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.Equal(2, service.Routes.Count);
     }
@@ -183,7 +183,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenStops(Stop("11111", "A"), Stop("22222", "B"));
         GivenArrivals(new BusArrival("10e", "SBST", Timing(12, 0), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.Single(service.Routes);
     }
@@ -195,7 +195,7 @@ public sealed class GetBusArrivalsServiceTests
         GivenStops(Stop("11111", "A"));
         GivenArrivals(new BusArrival("372", "SBST", Timing(12, 0), null, null));
 
-        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value!);
+        var service = Assert.Single((await _sut.GetAsync(StopCode)).Value);
 
         Assert.Empty(service.Routes);
     }
@@ -210,7 +210,7 @@ public sealed class GetBusArrivalsServiceTests
         var result = await _sut.GetAsync(StopCode);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(Assert.Single(result.Value!).Routes);
+        Assert.Empty(Assert.Single(result.Value).Routes);
     }
 
     private void GivenServices(params BusService[] services) =>

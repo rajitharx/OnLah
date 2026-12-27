@@ -30,7 +30,7 @@ internal sealed partial class LtaBusClient : ILtaBusClient, ILtaLiveArrivalClien
         if (fetched.IsFailure)
             return fetched.Error;
 
-        return fetched.Value!.Select(Map).ToList();
+        return fetched.Value.Select(Map).ToList();
     }
 
     private async Task<Result<IReadOnlyList<LtaService>>> FetchServicesAsync(

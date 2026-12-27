@@ -32,7 +32,7 @@ internal static class BusStopEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(result.Value!);
+        return TypedResults.Ok(result.Value);
     }
 
     private static async Task<Results<Ok<IReadOnlyList<BusStopDto>>, ProblemHttpResult>> SearchAsync(
@@ -50,7 +50,7 @@ internal static class BusStopEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(result.Value!);
+        return TypedResults.Ok(result.Value);
     }
 
     private static Task<Results<Ok<BusStopSyncResult>, ProblemHttpResult>> TriggerSyncAsync(

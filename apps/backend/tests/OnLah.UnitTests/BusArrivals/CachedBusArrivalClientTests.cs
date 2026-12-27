@@ -62,7 +62,7 @@ public sealed class CachedBusArrivalClientTests
     [Fact]
     public async Task GetArrivalsAsync_LtaFailure_IsNotCached()
     {
-        var unavailable = Result.Failure<IReadOnlyList<BusArrival>>(DomainError.Unavailable("BusArrival"));
+        var unavailable = (Result<IReadOnlyList<BusArrival>>)(DomainError.Unavailable("BusArrival"));
         _inner.GetArrivalsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(unavailable), Task.FromResult(Result.Success(Arrivals)));
 

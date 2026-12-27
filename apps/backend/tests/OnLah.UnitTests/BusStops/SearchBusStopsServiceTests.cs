@@ -22,7 +22,7 @@ public sealed class SearchBusStopsServiceTests
         var result = await _sut.SearchAsync("8313");
 
         Assert.True(result.IsSuccess);
-        var dto = Assert.Single(result.Value!);
+        var dto = Assert.Single(result.Value);
         Assert.Equal("83139", dto.BusStopCode);
         Assert.Equal(0, dto.DistanceMeters);
     }
@@ -36,6 +36,6 @@ public sealed class SearchBusStopsServiceTests
         var result = await _sut.SearchAsync("zzz");
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value!);
+        Assert.Empty(result.Value);
     }
 }
