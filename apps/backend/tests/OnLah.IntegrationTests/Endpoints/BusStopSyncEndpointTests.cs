@@ -22,6 +22,9 @@ public sealed class BusStopSyncEndpointTests(ApiFactory factory) : IClassFixture
         var response = await _client.PostAsync(SyncPath, null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal(401, problem.GetProperty("status").GetInt32());
+        Assert.Equal("Admin key is missing or invalid.", problem.GetProperty("detail").GetString());
     }
 
     [Fact]
