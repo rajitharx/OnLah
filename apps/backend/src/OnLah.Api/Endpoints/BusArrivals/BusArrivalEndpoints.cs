@@ -34,19 +34,7 @@ internal static class BusArrivalEndpoints
     }
 }
 
-internal sealed record GetBusArrivalsRequest(string StopCode);
-
 internal sealed record BusArrivalsResponse(
     string StopCode,
     DateTimeOffset FetchedAt,
     IReadOnlyList<BusArrival> Services);
-
-internal sealed class GetBusArrivalsValidator : AbstractValidator<GetBusArrivalsRequest>
-{
-    public GetBusArrivalsValidator()
-    {
-        RuleFor(x => x.StopCode)
-            .NotEmpty()
-            .MatchStopCodeFormat("StopCode");
-    }
-}

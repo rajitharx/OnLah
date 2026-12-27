@@ -37,14 +37,3 @@ internal static class BusServiceEndpoints
         CancellationToken cancellationToken) =>
         SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), logger, "Bus network sync");
 }
-
-internal sealed record GetBusServiceRequest(string ServiceNo);
-
-internal sealed class GetBusServiceValidator : AbstractValidator<GetBusServiceRequest>
-{
-    public GetBusServiceValidator()
-    {
-        RuleFor(x => x.ServiceNo)
-            .BeServiceNumber();
-    }
-}
