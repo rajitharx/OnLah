@@ -3,12 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace OnLah.Api.Middleware;
 
-internal sealed partial class GlobalExceptionHandler : IExceptionHandler
+internal sealed partial class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    private readonly ILogger<GlobalExceptionHandler> _logger;
-
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) => _logger = logger;
-
     public async ValueTask<bool> TryHandleAsync(
         HttpContext context,
         Exception exception,
