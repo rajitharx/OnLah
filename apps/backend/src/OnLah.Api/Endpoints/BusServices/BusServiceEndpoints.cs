@@ -28,7 +28,7 @@ internal static class BusServiceEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(result.Value!);
+        return TypedResults.Ok(result.Value);
     }
 
     private static Task<Results<Ok<BusNetworkSyncResult>, ProblemHttpResult>> SyncAsync(
@@ -36,15 +36,4 @@ internal static class BusServiceEndpoints
         ILogger<BusNetworkSyncService> logger,
         CancellationToken cancellationToken) =>
         SyncProblem.RunAsync(() => syncService.SyncAsync(cancellationToken), logger, "Bus network sync");
-}
-
-internal sealed record GetBusServiceRequest(string ServiceNo);
-
-internal sealed class GetBusServiceValidator : AbstractValidator<GetBusServiceRequest>
-{
-    public GetBusServiceValidator()
-    {
-        RuleFor(x => x.ServiceNo)
-            .BeServiceNumber();
-    }
 }

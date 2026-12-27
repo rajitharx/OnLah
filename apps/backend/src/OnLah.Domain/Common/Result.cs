@@ -2,23 +2,29 @@ namespace OnLah.Domain.Common;
 
 public sealed class Result<T>
 {
+    private readonly T? _value;
+
     internal Result(T value)
     {
-        Value = value;
+        _value = value;
         Error = DomainError.None;
         IsSuccess = true;
     }
 
     internal Result(DomainError error)
     {
-        Value = default;
         Error = error;
         IsSuccess = false;
     }
 
     public bool IsSuccess { get; }
     public bool IsFailure => !IsSuccess;
-    public T? Value { get; }
+
+    /// <summary>The value of a successful result. Reading it from a failure is a bug, so it throws.</summary>
+    public T Value => IsSuccess
+        ? _value!
+        : throw new InvalidOperationException($"A failed result has no value. Error: {Error.Code}.");
+
     public DomainError Error { get; }
 
     public static implicit operator Result<T>(T value) => new(value);
@@ -28,5 +34,4 @@ public sealed class Result<T>
 public static class Result
 {
     public static Result<T> Success<T>(T value) => new(value);
-    public static Result<T> Failure<T>(DomainError error) => new(error);
 }

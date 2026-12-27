@@ -16,7 +16,7 @@ public sealed class TrainAlertEndpointTests(ApiFactory factory) : IClassFixture<
     public async Task GetTrainAlerts_UpstreamUnavailable_Returns502()
     {
         factory.LtaTrainAlertClient.GetAlertsAsync(Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<TrainAlertsResult>(DomainError.Unavailable("TrainAlerts")));
+            .Returns((Result<TrainAlertsResult>)(DomainError.Unavailable("TrainAlerts")));
 
         var response = await _client.GetAsync("/api/v1/train-alerts");
 

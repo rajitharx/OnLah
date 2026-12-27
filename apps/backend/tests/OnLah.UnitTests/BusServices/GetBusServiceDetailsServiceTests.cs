@@ -38,7 +38,7 @@ public sealed class GetBusServiceDetailsServiceTests
         var result = await _sut.GetAsync("102");
 
         Assert.True(result.IsSuccess);
-        var direction = Assert.Single(result.Value!.Directions);
+        var direction = Assert.Single(result.Value.Directions);
         Assert.True(direction.IsLoop);
         Assert.Equal("Seletar Aerospace Dr", direction.LoopDescription);
         Assert.Equal("64009", direction.Origin!.BusStopCode);
@@ -56,7 +56,7 @@ public sealed class GetBusServiceDetailsServiceTests
 
         var result = await _sut.GetAsync("102");
 
-        var frequency = Assert.Single(result.Value!.Directions).Frequency;
+        var frequency = Assert.Single(result.Value.Directions).Frequency;
         Assert.Equal("9-11", frequency.AmPeak);
         Assert.Equal("09-13", frequency.AmOffPeak);
         Assert.Equal("10-12", frequency.PmPeak);
@@ -76,7 +76,7 @@ public sealed class GetBusServiceDetailsServiceTests
 
         var result = await _sut.GetAsync("102");
 
-        Assert.Equal([1, 2], result.Value!.Directions.Select(d => d.Direction));
+        Assert.Equal([1, 2], result.Value.Directions.Select(d => d.Direction));
         Assert.False(result.Value.Directions[1].IsLoop);
     }
 
@@ -91,7 +91,7 @@ public sealed class GetBusServiceDetailsServiceTests
 
         var result = await _sut.GetAsync("102");
 
-        Assert.Null(Assert.Single(result.Value!.Directions).Hours.Weekday);
+        Assert.Null(Assert.Single(result.Value.Directions).Hours.Weekday);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class GetBusServiceDetailsServiceTests
 
         var result = await _sut.GetAsync("102");
 
-        Assert.Equal(["SBST"], result.Value!.Operators);
+        Assert.Equal(["SBST"], result.Value.Operators);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class GetBusServiceDetailsServiceTests
         var result = await _sut.GetAsync("10e");
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("10e", result.Value!.ServiceNo);
+        Assert.Equal("10e", result.Value.ServiceNo);
         Assert.Equal(1, Assert.Single(result.Value.Directions).StopCount);
     }
 
@@ -129,7 +129,7 @@ public sealed class GetBusServiceDetailsServiceTests
         var result = await _sut.GetAsync("102m");
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("102M", result.Value!.ServiceNo);
+        Assert.Equal("102M", result.Value.ServiceNo);
     }
 
     [Fact]

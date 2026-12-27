@@ -8,37 +8,23 @@ namespace OnLah.Application.BusStops;
 
 public sealed record BusStopSyncResult(int StopsSynced);
 
-public sealed partial class BusStopSyncService
+public sealed partial class BusStopSyncService(ILtaBusStopClient ltaClient, IBusStopRepository repository, ILogger<BusStopSyncService> logger)
 {
     private const string Resource = "BusStopSync";
-
-    private readonly ILtaBusStopClient _ltaClient;
-    private readonly IBusStopRepository _repository;
-    private readonly ILogger<BusStopSyncService> _logger;
-
-    public BusStopSyncService(
-        ILtaBusStopClient ltaClient,
-        IBusStopRepository repository,
-        ILogger<BusStopSyncService> logger)
-    {
-        _ltaClient = ltaClient;
-        _repository = repository;
-        _logger = logger;
-    }
 
     public async Task<Result<BusStopSyncResult>> SyncAsync(CancellationToken cancellationToken = default)
     {
         LogSyncStarted();
-        var stops = await _ltaClient.GetAllStopsAsync(cancellationToken).ToListAsync(cancellationToken);
+        var stops = await ltaClient.GetAllStopsAsync(cancellationToken).ToListAsync(cancellationToken);
 
-        var size = new ReplacementSize(stops.Count, await _repository.CountAsync(cancellationToken));
+        var size = new ReplacementSize(stops.Count, await repository.CountAsync(cancellationToken));
         if (!size.IsPlausible)
         {
             LogImplausibleReply(size.Fetched, size.Stored);
             return DomainError.Unavailable(Resource);
         }
 
-        if (!await _repository.ReplaceAllAsync(stops, cancellationToken))
+        if (!await repository.ReplaceAllAsync(stops, cancellationToken))
             return DomainError.Conflict(Resource, "A bus stop sync is already running.");
 
         LogSyncComplete(stops.Count);

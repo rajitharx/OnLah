@@ -4,7 +4,6 @@ public enum ErrorKind
 {
     Failure,
     NotFound,
-    Validation,
     Conflict,
     Unavailable
 }
@@ -15,9 +14,6 @@ public sealed record DomainError(string Code, string Description, ErrorKind Kind
 
     public static DomainError NotFound(string resource) =>
         new($"{resource}.NotFound", $"{resource} was not found.", ErrorKind.NotFound);
-
-    public static DomainError Validation(string field, string message) =>
-        new($"Validation.{field}", message, ErrorKind.Validation);
 
     public static DomainError Conflict(string resource, string description) =>
         new($"{resource}.Conflict", description, ErrorKind.Conflict);

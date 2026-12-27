@@ -30,7 +30,6 @@ public sealed class SyncProblemTests
     [Theory]
     [InlineData(ErrorKind.Failure)]
     [InlineData(ErrorKind.NotFound)]
-    [InlineData(ErrorKind.Validation)]
     public void From_AnyOtherKind_Is500WithItsOwnDescriptionAndNoBlameOnLta(ErrorKind kind)
     {
         var problem = SyncProblem.From(new DomainError("Sync.Other", "The sync could not run.", kind));
@@ -57,7 +56,7 @@ public sealed class SyncProblemTests
         var logger = new RecordingLogger<SyncProblemTests>();
 
         var result = await SyncProblem.RunAsync(
-            () => Task.FromResult(Result.Failure<int>(DomainError.Conflict("BusStopSync", "Already running."))),
+            () => Task.FromResult((Result<int>)(DomainError.Conflict("BusStopSync", "Already running."))),
             logger, "Bus stop sync");
 
         var problem = Assert.IsType<ProblemHttpResult>(result.Result);
