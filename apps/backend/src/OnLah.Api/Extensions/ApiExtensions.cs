@@ -39,9 +39,10 @@ internal static partial class ApiExtensions
                 var origins = (configuration["Cors:AllowedOrigins"] ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+                // The web app only reads, with GET. CORS is not what guards the admin endpoints: their X-Admin-Key filter is.
                 policy.WithOrigins(origins)
-                      .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .WithMethods(HttpMethods.Get)
+                      .AllowAnyHeader();
             });
         });
 
