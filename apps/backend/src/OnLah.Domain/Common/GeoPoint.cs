@@ -4,9 +4,16 @@ public readonly record struct GeoPoint(double Latitude, double Longitude)
 {
     internal const double EarthRadiusMeters = 6_371_000;
 
+    // A box around the island and its waters, a little wider than the island itself.
+    private const double SingaporeMinLatitude = 1.1;
+    private const double SingaporeMaxLatitude = 1.5;
+    private const double SingaporeMinLongitude = 103.5;
+    private const double SingaporeMaxLongitude = 104.2;
+
     // LTA reports "0.0" for a bus it does not track, so a point outside the island is never a real position.
     public bool IsWithinSingapore =>
-        Latitude is >= 1.1 and <= 1.5 && Longitude is >= 103.5 and <= 104.2;
+        Latitude is >= SingaporeMinLatitude and <= SingaporeMaxLatitude
+        && Longitude is >= SingaporeMinLongitude and <= SingaporeMaxLongitude;
 
     public double DistanceMetersTo(GeoPoint other)
     {
