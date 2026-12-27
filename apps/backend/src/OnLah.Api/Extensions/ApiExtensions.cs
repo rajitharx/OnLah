@@ -9,6 +9,7 @@ using OnLah.Api.Endpoints.TrainAlerts;
 using OnLah.Api.Health;
 using OnLah.Api.Middleware;
 using OnLah.Application.Admin;
+using ProxyNetwork = System.Net.IPNetwork;
 
 namespace OnLah.Api.Extensions;
 
@@ -39,9 +40,10 @@ internal static partial class ApiExtensions
                 var origins = (configuration["Cors:AllowedOrigins"] ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+                // The web app only reads, with GET. CORS is not what guards the admin endpoints: their X-Admin-Key filter is.
                 policy.WithOrigins(origins)
-                      .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .WithMethods(HttpMethods.Get)
+                      .AllowAnyHeader();
             });
         });
 
@@ -96,7 +98,7 @@ internal static partial class ApiExtensions
         options.KnownIPNetworks.Clear();
         foreach (var network in networks)
         {
-            if (!System.Net.IPNetwork.TryParse(network, out var parsed))
+            if (!ProxyNetwork.TryParse(network, out var parsed))
                 throw new InvalidOperationException(
                     $"{KnownNetworksKey} contains '{network}', which is not a valid CIDR network (for example 10.0.0.0/8).");
             options.KnownIPNetworks.Add(parsed);

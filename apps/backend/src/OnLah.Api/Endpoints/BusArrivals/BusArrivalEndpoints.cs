@@ -30,23 +30,11 @@ internal static class BusArrivalEndpoints
         if (result.IsFailure)
             return Problems.FromUseCase(result.Error);
 
-        return TypedResults.Ok(new BusArrivalsResponse(stopCode, clock.UtcNow, result.Value!));
+        return TypedResults.Ok(new BusArrivalsResponse(stopCode, clock.UtcNow, result.Value));
     }
 }
-
-internal sealed record GetBusArrivalsRequest(string StopCode);
 
 internal sealed record BusArrivalsResponse(
     string StopCode,
     DateTimeOffset FetchedAt,
     IReadOnlyList<BusArrival> Services);
-
-internal sealed class GetBusArrivalsValidator : AbstractValidator<GetBusArrivalsRequest>
-{
-    public GetBusArrivalsValidator()
-    {
-        RuleFor(x => x.StopCode)
-            .NotEmpty()
-            .MatchStopCodeFormat("StopCode");
-    }
-}

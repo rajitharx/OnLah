@@ -28,8 +28,8 @@ public sealed class LtaBusClientTests
         var result = await client.GetArrivalsAsync("83139");
 
         Assert.True(result.IsSuccess);
-        Assert.Single(result.Value!);
-        Assert.Equal("15", result.Value![0].ServiceNo);
+        Assert.Single(result.Value);
+        Assert.Equal("15", result.Value[0].ServiceNo);
         Assert.Equal(CrowdLevel.SeatsAvailable, result.Value[0].NextBus!.Load);
     }
 
@@ -102,7 +102,7 @@ public sealed class LtaBusClientTests
         var result = await client.GetArrivalsAsync("83139");
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value!);
+        Assert.Empty(result.Value);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class LtaBusClientTests
         var result = await client.GetArrivalsAsync("83139");
 
         Assert.True(result.IsSuccess);
-        Assert.Null(Assert.Single(result.Value!).NextBus);
+        Assert.Null(Assert.Single(result.Value).NextBus);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class LtaBusClientTests
         var result = await client.GetArrivalsAsync("83139");
 
         Assert.True(result.IsSuccess);
-        var service = Assert.Single(result.Value!);
+        var service = Assert.Single(result.Value);
         Assert.NotNull(service.NextBus);
         Assert.Null(service.NextBus2);
         Assert.Null(service.NextBus3);
@@ -146,7 +146,7 @@ public sealed class LtaBusClientTests
             """;
         var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)));
 
-        var service = Assert.Single((await client.GetArrivalsAsync("66271")).Value!);
+        var service = Assert.Single((await client.GetArrivalsAsync("66271")).Value);
 
         Assert.Equal("11111", service.NextBus!.DestinationCode);
         Assert.Equal("22222", service.NextBus2!.DestinationCode);
@@ -168,7 +168,7 @@ public sealed class LtaBusClientTests
 
         var result = await client.GetArrivalsAsync("83139");
 
-        var timing = result.Value![0].NextBus!;
+        var timing = result.Value[0].NextBus!;
         Assert.Equal(expectedLoad, timing.Load);
         Assert.Equal(expectedType, timing.Type);
         Assert.DoesNotContain(logger.Entries, entry => entry.Level >= LogLevel.Warning);
@@ -183,7 +183,7 @@ public sealed class LtaBusClientTests
 
         var result = await client.GetArrivalsAsync("83139");
 
-        Assert.Equal(CrowdLevel.SeatsAvailable, result.Value![0].NextBus!.Load);
+        Assert.Equal(CrowdLevel.SeatsAvailable, result.Value[0].NextBus!.Load);
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains("Load", warning.Message);
         Assert.Contains("XYZ", warning.Message);
@@ -198,7 +198,7 @@ public sealed class LtaBusClientTests
 
         var result = await client.GetArrivalsAsync("83139");
 
-        Assert.Equal(BusType.SingleDeck, result.Value![0].NextBus!.Type);
+        Assert.Equal(BusType.SingleDeck, result.Value[0].NextBus!.Type);
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains("Type", warning.Message);
         Assert.Contains("TD", warning.Message);
@@ -254,8 +254,8 @@ public sealed class LtaBusClientTests
             """;
         var client = CreateClient(new FakeHttpMessageHandler(_ => Respond(HttpStatusCode.OK, body)));
 
-        var arrivals = (await client.GetArrivalsAsync("83139")).Value![0];
-        var live = (await client.GetLiveArrivalsAsync("83139")).Value![0];
+        var arrivals = (await client.GetArrivalsAsync("83139")).Value[0];
+        var live = (await client.GetLiveArrivalsAsync("83139")).Value[0];
 
         var fromArrivals = new[] { arrivals.NextBus!, arrivals.NextBus2! }
             .Select(t => (t.EstimatedArrival, t.Load, t.IsWheelchairAccessible, t.Type, t.IsMonitored, t.DestinationCode));

@@ -61,7 +61,7 @@ public sealed class CachedTrainAlertClientTests
     [Fact]
     public async Task GetAlertsAsync_LtaFailure_IsNotCached()
     {
-        var unavailable = Result.Failure<TrainAlertsResult>(DomainError.Unavailable("TrainAlerts"));
+        var unavailable = (Result<TrainAlertsResult>)(DomainError.Unavailable("TrainAlerts"));
         _inner.GetAlertsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(unavailable), Task.FromResult(Result.Success(Normal)));
 

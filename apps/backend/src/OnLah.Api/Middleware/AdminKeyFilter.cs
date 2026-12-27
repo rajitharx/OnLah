@@ -12,7 +12,7 @@ internal sealed class AdminKeyFilter(AdminKeyValidator validator) : IEndpointFil
 
         if (!validator.IsValid(providedKey))
             return Results.Problem(
-                title: "Admin key is missing or invalid.",
+                detail: "Admin key is missing or invalid.",
                 statusCode: StatusCodes.Status401Unauthorized);
 
         return await next(context);

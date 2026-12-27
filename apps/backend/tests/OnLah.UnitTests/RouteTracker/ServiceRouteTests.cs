@@ -14,7 +14,7 @@ public sealed class ServiceRouteTests
 
         var result = route.Resolve("B", requestedDirection: null, destinationCode: null, visitNumber: null);
 
-        Assert.Equal(1, result.Value!.Direction);
+        Assert.Equal(1, result.Value.Direction);
         Assert.Equal(1, result.Value.UserIndex);
         Assert.Equal(3, result.Value.Stops.Count);
     }
@@ -26,7 +26,7 @@ public sealed class ServiceRouteTests
 
         var result = route.Resolve("B", requestedDirection: null, destinationCode: "A", visitNumber: null);
 
-        Assert.Equal(2, result.Value!.Direction);
+        Assert.Equal(2, result.Value.Direction);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class ServiceRouteTests
     {
         var result = BothWays().Resolve("B", requestedDirection: null, destinationCode: null, visitNumber: null);
 
-        Assert.Equal(1, result.Value!.Direction);
+        Assert.Equal(1, result.Value.Direction);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class ServiceRouteTests
     {
         var result = BothWays().Resolve("B", requestedDirection: 2, destinationCode: "C", visitNumber: null);
 
-        Assert.Equal(2, result.Value!.Direction);
+        Assert.Equal(2, result.Value.Direction);
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public sealed class ServiceRouteTests
         var second = loop.Resolve("A", requestedDirection: null, destinationCode: null, visitNumber: 2);
         var first = loop.Resolve("A", requestedDirection: null, destinationCode: null, visitNumber: 1);
 
-        Assert.Equal(3, second.Value!.UserIndex);
-        Assert.Equal(0, first.Value!.UserIndex);
+        Assert.Equal(3, second.Value.UserIndex);
+        Assert.Equal(0, first.Value.UserIndex);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class ServiceRouteTests
 
         var result = loop.Resolve("A", requestedDirection: null, destinationCode: null, visitNumber: 5);
 
-        Assert.Equal(2, result.Value!.UserIndex);
+        Assert.Equal(2, result.Value.UserIndex);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class ServiceRouteTests
 
         var result = route.Resolve("B", requestedDirection: null, destinationCode: null, visitNumber: null);
 
-        Assert.Equal(["A", "B", "C"], result.Value!.Stops.Select(s => s.BusStopCode));
+        Assert.Equal(["A", "B", "C"], result.Value.Stops.Select(s => s.BusStopCode));
     }
 
     private static ServiceRoute BothWays() =>
@@ -122,7 +122,7 @@ public sealed class ServiceRouteTests
 
         var result = route.Resolve("A", requestedDirection: null, destinationCode: null, visitNumber: visitNumber);
 
-        Assert.Equal(0, result.Value!.UserIndex);
+        Assert.Equal(0, result.Value.UserIndex);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class ServiceRouteTests
 
         var result = route.Resolve("B", requestedDirection: null, destinationCode: "ZZZ", visitNumber: null);
 
-        Assert.Equal(1, result.Value!.Direction);
+        Assert.Equal(1, result.Value.Direction);
     }
 
     [Theory]

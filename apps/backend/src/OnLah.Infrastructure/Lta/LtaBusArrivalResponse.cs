@@ -4,10 +4,10 @@ namespace OnLah.Infrastructure.Lta;
 
 internal sealed record LtaBusArrivalResponse(
     [property: JsonPropertyName("BusStopCode")] string BusStopCode,
-    [property: JsonPropertyName("Services")] IReadOnlyList<LtaService> Services
+    [property: JsonPropertyName("Services")] IReadOnlyList<LtaArrivingService> Services
 );
 
-internal sealed record LtaService(
+internal sealed record LtaArrivingService(
     [property: JsonPropertyName("ServiceNo")] string ServiceNo,
     [property: JsonPropertyName("Operator")] string Operator,
     [property: JsonPropertyName("NextBus")] LtaArrivalTiming? NextBus,
